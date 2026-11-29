@@ -291,6 +291,161 @@ body.claro .kpi{box-shadow:0 4px 12px rgba(80,40,0,.06)}
 body.claro #toque{background:rgba(251,245,234,.92)}
 body.claro .mdl{background:rgba(40,20,0,.45)}
 
+/* ===== v4: nova aparência (menu lateral + painel), mesas e bobina ===== */
+:root{--sbg:#110a09;--mbg:#0d0908;--cbg:#18110f;--cbg2:#211815;--colbg:rgba(255,255,255,.025);--ln2:rgba(255,255,255,.08);--sh:0 10px 24px rgba(0,0,0,.35)}
+body.claro{--mbg:#f3f0eb;--cbg:#ffffff;--cbg2:#f8f4ee;--colbg:rgba(80,40,0,.035);--ln2:rgba(60,30,0,.11);--sh:0 6px 18px rgba(80,40,0,.08)}
+body,body.claro{background:var(--mbg)}
+#app .shell{display:flex;min-height:100vh}
+/* menu lateral (escuro nos dois modos, como no modelo) */
+.sb{position:sticky;top:0;height:100vh;width:240px;flex:none;display:flex;flex-direction:column;padding:16px 12px 14px;overflow-y:auto;background:linear-gradient(180deg,#160c0a,#0c0706);border-right:1px solid rgba(242,183,5,.12);color:#efe6dc;z-index:30}
+.sbh{display:flex;align-items:center;gap:10px;padding:0 6px 16px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.sbh .lgi{width:46px;height:46px;flex:none}.sbn{flex:1;min-width:0}
+.sbn b{display:block;font-size:20px;line-height:1;color:#ffd54a}.sbn small{display:block;margin-top:4px;color:#a8998a;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+.sbm{display:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.12);font-size:18px;color:#efe6dc}
+.nv{display:flex;flex-direction:column;gap:3px}
+.sb .nv button{position:relative;display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;border-radius:12px;text-align:left;font-weight:700;font-size:14px;color:#d6cbbf;border:1px solid transparent;transition:background .15s,color .15s}
+.sb .nv button:hover{background:rgba(255,255,255,.05);color:#fff}
+.sb .nv button.on{background:linear-gradient(90deg,rgba(242,183,5,.2),rgba(242,183,5,.06));color:#ffd54a;border-color:rgba(242,183,5,.32)}
+.sb .nv button.on:before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:#f2b705}
+.nv em{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#d81f27;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center}.nv em:empty{display:none}
+.sbs{margin:16px 8px 8px;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7d6f62}
+.sba{display:flex;flex-direction:column;gap:6px}
+.sb .sba .tb{width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;background:#1b1210;border:1px solid rgba(255,255,255,.07);color:#efe6dc;display:block}
+.sb .sba .tb:hover{border-color:rgba(242,183,5,.5)}
+.sb .sba .tb.on{border-color:#3ecf8e;color:#9ff3cc;background:rgba(62,207,142,.12)}
+.sb .sba #bLoja{font-size:13px;padding:12px}
+.sbf{margin-top:auto;padding:16px 8px 0;font-size:11px;color:#6f6257;font-weight:700}
+/* área principal */
+.mn{flex:1;min-width:0;background:var(--mbg)}
+.mn .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 22px;background:color-mix(in srgb,var(--mbg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln2)}
+.ttl h1{font-size:24px;font-weight:800;color:var(--tx);line-height:1.1;letter-spacing:-.01em}.ttl small{display:block;margin-top:3px;color:var(--mu);font-size:12.5px;font-weight:600}
+.stt{display:flex;align-items:stretch;margin-left:10px}
+.sk{padding:2px 16px;text-align:center;border-left:1px solid var(--ln2)}.sk:first-child{border-left:0}
+.sk small{display:block;font-size:11.5px;font-weight:700;color:var(--mu)}.sk b{display:block;font-size:24px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+.sk.k1 b{color:#ef4444}.sk.k2 b{color:#f59e0b}.sk.k3 b{color:#22c55e}.sk.k4 b{color:var(--tx)}
+.mn .pill{background:var(--cbg);border-color:var(--ln2)}
+body.claro .mn .pill.on{background:#dcfce7}body.claro .mn .pill.off{background:#b91c1c}
+.kpis{padding:16px 22px 4px;gap:12px}
+.kpi{background:var(--cbg);border:1px solid var(--ln2);border-radius:16px;box-shadow:var(--sh);padding:14px 16px}
+.kpi small{font-weight:700}.kpi b{font-size:23px}
+/* filtro de canais */
+.fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:12px;font-weight:700;font-size:13.5px;background:var(--cbg);border:1px solid var(--ln2);color:var(--tx);transition:.15s}
+.chip:hover{border-color:var(--y)}
+.chip.on{background:#1a1110;color:#fff;border-color:#1a1110;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+body:not(.claro) .chip.on{background:var(--y);color:#1a1205;border-color:var(--y)}
+.chip em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d81f27;color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center}
+.vsw{display:inline-flex;padding:3px;border-radius:12px;background:var(--cbg);border:1px solid var(--ln2)}
+.vsw button{padding:7px 12px;border-radius:9px;font-weight:700;font-size:12.5px;color:var(--mu)}
+.vsw button.on{background:var(--cbg2);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* colunas e cartões */
+.cols{grid-template-columns:repeat(var(--nc,4),minmax(0,1fr));padding:4px 22px 30px;gap:14px}
+.col{background:var(--colbg);border:1px solid var(--ln2);border-radius:18px;padding:12px}
+.col h2{font-size:14.5px;color:var(--tx)}
+.col h2 .n,body.claro .col h2 .n{background:var(--cbg2);border:1px solid var(--ln2)}
+.col.c-recebido h2 .n,body.claro .col.c-recebido h2 .n{background:#d81f27;border-color:#d81f27;color:#fff}
+.cd{background:var(--cbg);color:var(--tx);border:1px solid var(--ln2);border-left:4px solid #f2b705;box-shadow:var(--sh)}
+body.claro .cd{border:1px solid var(--ln2);border-left:4px solid #f2b705}
+.cd.k-entrega,body.claro .cd.k-entrega{border-left-color:#d81f27}.cd.k-mesa,body.claro .cd.k-mesa{border-left-color:#7c3aed}.cd.k-balcao,body.claro .cd.k-balcao{border-left-color:#16a34a}
+.cd .ch{background:transparent;color:var(--tx);border-bottom:1px solid var(--ln2)}
+.cd .ch .nm{color:var(--tx);font-family:"Plus Jakarta Sans";font-weight:800;font-size:19px}body.claro .cd .ch .nm{color:var(--tx)}
+.cd .ch .md{background:#d81f27;color:#fff}.cd .ch .md.k-balcao{background:#16a34a}.cd .ch .md.k-mesa{background:#7c3aed}
+.cd .ch .tm{color:var(--mu)}.cd .ch .tm b{color:var(--tx)}.cd .ch .tm b.late{color:#ef4444}
+.cd .it{border-top-color:var(--ln2)}.cd .it small{color:var(--mu)}.cd .tt{border-top-color:var(--ln2)}
+.cd .pg,.cd .ad{color:var(--mu)}.cd .cl a{color:#16a34a}
+.cd .ob{background:rgba(242,183,5,.14);color:var(--tx);border:1px solid rgba(242,183,5,.35)}
+.cd .ac .sm{background:var(--cbg2);color:var(--tx);border:1px solid var(--ln2)}.cd .ac .sm.z{background:rgba(34,197,94,.14);color:#16a34a}.cd .ac .sm.x{color:#ef4444}
+body.alerta .mn .top{animation:topV4 1.2s ease-in-out infinite}@keyframes topV4{50%{background:color-mix(in srgb,#d81f27 22%,var(--mbg));box-shadow:inset 0 -3px 0 #d81f27}}
+.cd .ac{display:flex;flex-wrap:wrap;gap:6px}.cd .ac .go{flex:1 1 100%;padding:11px 10px}.cd .ac .sm{flex:1 1 0;min-width:38px;padding:9px 4px}.cd .ac>span:empty{display:none}
+.cd.flash{animation:fl 1.4s ease-in-out 2}@keyframes fl{50%{box-shadow:0 0 0 5px rgba(242,183,5,.55)}}
+.tabs{padding:0 22px 10px}.tabs button,body.claro .tabs button{background:var(--cbg);border-color:var(--ln2)}
+.fins{padding:0 22px 40px}.fins details,body.claro .fins details{background:var(--cbg);border-color:var(--ln2)}
+.fl{border-color:var(--ln2)}
+/* lista (tabela como no modelo) */
+.lst{display:none;padding:4px 22px 24px}
+body.vLista .cols,body.vLista .tabs{display:none!important}body.vLista .lst{display:block}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--cbg);border:1px solid var(--ln2);border-radius:18px;overflow:hidden;box-shadow:var(--sh);font-size:14px}
+.tbl th{text-align:left;padding:13px 16px;font-size:12px;font-weight:700;color:var(--mu);background:var(--cbg2);border-bottom:1px solid var(--ln2)}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--ln2);vertical-align:middle}.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{cursor:pointer;transition:background .12s}.tbl tbody tr:hover{background:var(--cbg2)}
+.tbl tr.rnv td:first-child{box-shadow:inset 4px 0 0 #d81f27}
+.tbl .r{text-align:right}
+.cnl{display:inline-flex;align-items:center;gap:8px;font-weight:700}.cnl i{font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:15px}
+.cnl.c-entrega i{background:rgba(216,31,39,.15)}.cnl.c-balcao i{background:rgba(22,163,74,.15)}.cnl.c-mesa i{background:rgba(124,58,237,.15)}
+.stb{display:inline-block;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap;background:#64748b}
+.stb.s-novo{background:#7c3aed}.stb.s-prep{background:#f59e0b}.stb.s-pronto{background:#16a34a}.stb.s-saiu{background:#2563eb}.stb.s-fim{background:#64748b}.stb.s-canc{background:#991b1b}
+.sm3{width:34px;height:34px;border-radius:10px;border:1px solid var(--ln2);background:var(--cbg2)}
+/* 2ª via com a mesma cara */
+.via,body.claro .via{background:var(--cbg);color:var(--tx);border:1px solid var(--ln2);box-shadow:var(--sh)}
+.via .vh{background:var(--cbg2);color:var(--tx);border-bottom:1px solid var(--ln2)}.via .vh>b{color:var(--y2)}
+.via .vi{border-color:var(--ln2)}.via .vi small{color:var(--mu)}.via .vtl span,.via .va button{background:var(--cbg2);color:var(--tx);border:1px solid var(--ln2)}
+.grp,body.claro .grp{background:var(--cbg);border-color:var(--ln2)}
+.vw,#itens{padding:16px 22px 40px}
+/* mesas */
+.mhd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.leg{display:flex;gap:10px;flex-wrap:wrap}.leg span{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;background:var(--cbg);border:1px solid var(--ln2);font-weight:700;font-size:14px}
+.leg i{width:14px;height:14px;border-radius:5px}.leg .lv i{background:#22c55e}.leg .lo i{background:#ef4444}.leg b{font-size:17px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.mesa{position:relative;min-height:122px;border-radius:18px;padding:12px 13px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;color:#fff;transition:transform .12s,box-shadow .12s;border:1px solid rgba(255,255,255,.18)}
+.mesa:hover{transform:translateY(-2px)}
+.mesa.liv{background:linear-gradient(155deg,#22c55e,#15803d);box-shadow:0 8px 18px rgba(21,128,61,.28)}
+.mesa.ocu{background:linear-gradient(155deg,#ef4444,#b91c1c);box-shadow:0 8px 18px rgba(185,28,28,.35)}
+.mesa.mnv{animation:mpis 1s ease-in-out infinite}@keyframes mpis{50%{box-shadow:0 0 0 6px rgba(239,68,68,.45)}}
+.mesa .mq{display:flex;align-items:center;justify-content:space-between;width:100%}
+.mesa .mn2{font-family:"Lilita One";font-size:36px;line-height:1}.mesa .mn2 small{display:block;font-family:"Plus Jakarta Sans";font-size:10.5px;font-weight:800;letter-spacing:.08em;opacity:.85}
+.mesa .ms2{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.22)}
+.mesa .mi{margin-top:auto;font-weight:800;font-size:14.5px}.mesa .mt2{font-size:11.5px;font-weight:600;opacity:.92}
+#mMesa{z-index:64}
+.mst{padding:11px 13px;border-radius:12px;font-weight:800;margin:4px 0 12px}.mst.ocu{background:rgba(239,68,68,.14);color:#ef4444;border:1px solid rgba(239,68,68,.4)}.mst.liv{background:rgba(34,197,94,.14);color:#16a34a;border:1px solid rgba(34,197,94,.4)}
+.mpd{padding:11px 12px;border-radius:14px;border:1px solid var(--ln2);background:var(--cbg2);margin-bottom:8px}
+.mph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mph .sp{flex:1}.mph>span:not(.stb){color:var(--mu);font-size:12.5px;font-weight:700}
+.mpi{margin-top:6px;font-size:13px;line-height:1.45}.mpd>small{display:block;margin-top:4px;color:var(--mu);font-size:12px}
+.mpa{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.mpa button{flex:1;min-width:120px;padding:9px;border-radius:10px;border:1px solid var(--ln2);background:var(--cbg);font-weight:800;font-size:12.5px}
+.mtt{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-weight:800}.mtt b{font-size:22px;color:var(--y2)}
+.mpg{margin-top:4px;color:var(--mu);font-size:12.5px;font-weight:700}
+.mbt{display:grid;gap:8px;margin-top:14px}.mbt button{padding:14px;border-radius:14px;font-weight:800;font-size:15px}
+.mb1{background:var(--cbg2);border:1px solid var(--ln2)}.mb2{background:#16a34a;color:#fff;box-shadow:0 4px 0 #15803d}.mb2:disabled{opacity:.5}
+.mqr{display:grid;gap:8px;padding:12px;border-radius:14px;border:1px dashed var(--ln2)}.mqr small{font-weight:800;color:var(--mu)}
+.mqr input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--ln2);background:var(--cbg2);color:var(--tx);font-size:13px}.mqr button{padding:11px;border-radius:12px;background:var(--y);color:#1a1205;font-weight:800}
+/* impressora */
+.isec{margin-top:12px}.isec>small{display:block;font-weight:800;font-size:12.5px;color:var(--mu);margin-bottom:7px}
+.iopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.iopt button{padding:12px 8px;border-radius:12px;border:1px solid var(--ln2);background:var(--cbg2);font-weight:800;font-size:13.5px}
+.iopt button.on{background:var(--y);color:#1a1205;border-color:var(--y)}
+.idesc{margin-top:8px;font-size:12.5px;color:var(--mu);line-height:1.5}
+.isec select{width:100%;padding:11px;border-radius:12px;border:1px solid var(--ln2);background:var(--cbg2);color:var(--tx);font:inherit}
+.ist{margin:14px 0 10px;padding:11px 13px;border-radius:12px;background:var(--cbg2);border:1px solid var(--ln2);font-weight:700;font-size:13.5px}
+.ist.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.45);color:#16a34a}.ist.er{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.45);color:#ef4444}
+#mImp .cbar button{background:var(--cbg2)}#iConecta{background:#16a34a!important;color:#fff;border-color:#16a34a!important}
+.idet{margin-top:10px;font-size:13px;line-height:1.55}.idet summary{cursor:pointer;font-weight:800;color:var(--y2)}.idet ol{padding-left:18px;margin-top:8px;color:var(--tx)}.idet li{margin-bottom:6px}
+.idet code{padding:2px 6px;border-radius:6px;background:var(--cbg2);border:1px solid var(--ln2);font-size:12.5px}
+#mImp .bx,#mMesa .bx,.mdl .bx{background:var(--cbg);border-color:var(--ln2)}
+/* aviso de impressão na bobina */
+#bob{position:fixed;right:18px;bottom:18px;z-index:90;display:flex;align-items:center;gap:12px;padding:9px 14px 9px 9px;border-radius:16px;background:#17100e;color:#f7efe1;border:1px solid rgba(242,183,5,.45);box-shadow:0 14px 34px rgba(0,0,0,.45);transform:translateY(170%);transition:transform .3s;max-width:calc(100% - 24px)}
+#bob.on{transform:none}#bob.err{border-color:#ef4444}
+#bob svg{width:46px;height:46px;flex:none}#bob .pp{animation:bobS 1.1s ease-in-out infinite}
+@keyframes bobS{0%{transform:translateY(-10px)}100%{transform:translateY(3px)}}
+#bob b{display:block;font-size:13.5px}#bob small{display:block;color:#bfae8c;font-size:12px;font-weight:600}
+#bob button{flex:none;padding:9px 12px;border-radius:10px;background:var(--y);color:#1a1205;font-weight:800}
+/* impressão: só a comanda, sem páginas em branco */
+#rc .b{font-weight:700}#rc .g{font-size:16px;font-weight:700}#rc .r span:first-child{flex:1;padding-right:6px}#rc .d{padding-left:10px}
+@media print{body>*:not(#rc){display:none!important}html,body{background:#fff!important;margin:0}#rc{position:static!important;display:block}}
+/* telas menores */
+@media(max-width:1100px){.stt{order:5;width:100%;margin:0}.sk{flex:1}}
+@media(max-width:900px){
+ #app .shell{display:block}
+ .sb{position:sticky;height:auto;width:auto;padding:10px 12px;border-right:0;border-bottom:1px solid rgba(242,183,5,.15)}
+ .sbh{padding:0 2px 10px;margin-bottom:8px}.sbh .lgi{width:40px;height:40px}.sbm{display:block}
+ .nv{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}.nv::-webkit-scrollbar{display:none}
+ .sb .nv button{flex:none;width:auto;padding:9px 12px;font-size:13px;background:rgba(255,255,255,.04)}.sb .nv button.on:before{display:none}
+ .sbs,.sba,.sbf{display:none}
+ body.sbOpen .sba{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}body.sbOpen .sba #bLoja,body.sbOpen .sba #bAuto{grid-column:1/-1}
+ .mn .top{position:static;padding:12px;gap:10px}.ttl h1{font-size:20px}.ttl{flex:1 1 100%}
+ .kpis{padding:10px 12px}.fbar{padding:8px 12px}.cols{grid-template-columns:1fr;padding:0 12px 24px}.tabs{padding:0 12px 10px}.lst{padding:0 12px 20px}.fins{padding:0 12px 30px}.vw,#itens{padding:12px 12px 30px}
+ .tbl th:nth-child(3),.tbl td:nth-child(3){display:none}.tbl th,.tbl td{padding:10px 8px}
+ .mgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.mesa{min-height:100px;padding:10px}.mesa .mn2{font-size:30px}.mesa .mt2{display:none}
+}
+@media(max-width:700px){.mn .top{display:flex}.sk{padding:2px 6px}.sk b{font-size:19px}.sk small{font-size:10.5px}.kpis{display:grid}.tbl td:nth-child(5),.tbl th:nth-child(5){display:none}}
 </style>
 </head>
 <body>
@@ -327,53 +482,90 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
   <div class="demo" id="demoInfo">🧪 <b>Modo demonstração</b><br>Use qualquer e-mail e a senha <b>1234</b>.<br>Abra o cardápio em outra aba deste mesmo navegador e faça um pedido: ele aparece aqui na hora.</div>
 </div></section>
 
-<section id="app">
-  <div class="top">
-    <div class="tl"><div class="lgi"></div><h1 class="L">Lanche Paiva<small>Painel de pedidos · <span id="dia"></span></small></h1>
-    <span class="sp"></span>
-    <span class="pill" id="modoP"></span>
-    <span class="pill" id="clock">--:--</span></div>
-    <div class="tacts">
-    <button class="tb" id="bLoja">…</button>
-    <button class="tb" id="bEnt">🛵 Entregador</button>
-    <button class="tb" id="bZapApp" title="Abrir o WhatsApp do computador">💬 WhatsApp</button>
-    <button class="tb vbtn" id="bHist">🗂️ Pedidos feitos</button>
-    <button class="tb vbtn" id="bMoto">🛵 Motoboys</button>
-    <button class="tb vbtn" id="bItens">📋 Itens do dia</button>
-    <button class="tb" id="bSom">🔔 Som ligado</button>
-    <button class="tb" id="bAuto">🖨️ Impressão automática: desligada</button>
-    <a class="tb" href="index.html" target="_blank" style="text-decoration:none">🍽️ Abrir cardápio</a>
-    <button class="tb" id="bTeste" style="display:none">🧪 Pedido de teste</button>
-    <button class="tb" id="bTema">☀️ Modo claro</button>
-    <button class="tb" id="bSair">Sair</button>
-  </div></div>
-  <div id="toque" role="button"><div><b>🔔</b><span>Toque aqui para ativar o som dos pedidos</span><small>O alarme toca sem parar até você aceitar o pedido</small></div></div>
-  <div id="somBar">🔇 O navegador bloqueou o som. Toque para ativar os alertas de novos pedidos. <button id="bAtiva">Ativar som</button></div>
-  <div class="kpis">
-    <div class="kpi"><small>Pedidos hoje</small><b id="kQ">0</b></div>
-    <div class="kpi"><small>Faturamento hoje</small><b id="kV">R$ 0,00</b></div>
-    <div class="kpi"><small>Ticket médio</small><b id="kT">R$ 0,00</b></div>
-    <div class="kpi"><small>Em andamento</small><b id="kA">0</b></div>
-  </div>
-  <div class="tabs" id="tabs"></div>
-  <div class="cols" id="cols"></div>
-  <div class="fins"><details id="finD"><summary id="finS">Finalizados hoje (0)</summary><div id="fin"></div></details></div>
-</section>
-<section id="itens">
-  <div class="ih"><input id="iBusca" placeholder="🔎 Buscar item (ex.: x-salada, calabresa)"><button class="tb" id="iTudo">✅ Liberar tudo</button><button class="tb" id="iVolta">← Voltar aos pedidos</button></div>
-  <div class="inf">Toque para marcar um item como <b>Esgotado</b>: ele aparece como "Esgotado hoje" no cardápio de todos os clientes na hora. Toque de novo para liberar. Em <b>Sabores de Pizza</b> você esgota um sabor só (ex.: acabou o catupiry).</div>
-  <div id="iLista"><div class="vazio">Carregando itens…</div></div>
-</section>
-<section id="hist" class="vw">
-  <div class="ih"><input type="date" id="hData" aria-label="Dia"><input id="hBusca" placeholder="🔎 Nome, nº do pedido, bairro ou motoboy"><select id="hModo" aria-label="Tipo"><option value="">Todos</option><option value="entrega">🛵 Entrega</option><option value="mesa">🍽️ Mesa</option><option value="retirada">🏪 Balcão</option></select><button class="tb" id="hVolta">← Voltar aos pedidos</button></div>
-  <div class="inf">Todo pedido fica salvo aqui como <b>2ª via</b>: cliente, endereço, localização, itens, pagamento, motoboy e os horários de cada etapa. Escolha o dia para ver os anteriores.</div>
-  <div id="hRes"></div><div id="hLista"></div>
-</section>
-<section id="moto" class="vw">
-  <div class="ih"><input type="date" id="mData" aria-label="Dia"><button class="tb" id="mNovo">➕ Cadastrar / editar motoboys</button><button class="tb" id="mVolta">← Voltar aos pedidos</button></div>
-  <div class="inf">Toda vez que você envia um pedido pelo botão <b>💬</b>, ele fica registrado no motoboy que levou. Aqui você vê, por dia, quantas entregas cada um fez e quais foram.</div>
-  <div id="mRes"></div><div id="mLista"></div>
-</section>
+<section id="app"><div class="shell">
+  <aside class="sb" id="sb">
+    <div class="sbh"><div class="lgi"></div><div class="sbn"><b class="L">Lanche Paiva</b><small>Painel de pedidos</small></div><button class="sbm" id="sbMenu" aria-label="Mais opções">☰</button></div>
+    <nav class="nv" aria-label="Menu">
+      <button data-nav="pedidos" class="on">🧾 Pedidos<em id="nPedN"></em></button>
+      <button data-nav="mesas">🍽️ Mesas<em id="nMesN"></em></button>
+      <button class="vbtn" id="bItens">📋 Itens do dia</button>
+      <button class="vbtn" id="bHist">🗂️ Pedidos feitos</button>
+      <button class="vbtn" id="bMoto">🛵 Motoboys</button>
+      <button id="bImp">🖨️ Impressora</button>
+    </nav>
+    <div class="sbs">Loja</div>
+    <div class="sba">
+      <button class="tb" id="bLoja">…</button>
+      <button class="tb" id="bAuto">🖨️ Impressão automática: desligada</button>
+      <button class="tb" id="bSom">🔔 Som ligado</button>
+      <button class="tb" id="bZapApp" title="Abrir o WhatsApp do computador">💬 WhatsApp</button>
+      <a class="tb" href="index.html" target="_blank" style="text-decoration:none">🍽️ Abrir cardápio</a>
+      <button class="tb" id="bTeste" style="display:none">🧪 Pedido de teste</button>
+      <button class="tb" id="bTema">☀️ Modo claro</button>
+      <button class="tb" id="bEnt">🛵 Entregador</button>
+      <button class="tb" id="bSair">Sair</button>
+    </div>
+    <div class="sbf">Todos os canais. Um só painel.</div>
+  </aside>
+  <main class="mn">
+    <div class="top">
+      <div class="ttl"><h1 id="vt">Pedidos</h1><small>Lanche Paiva · <span id="dia"></span></small></div>
+      <div class="stt" id="stt"></div>
+      <span class="sp"></span>
+      <span class="pill" id="modoP"></span>
+      <span class="pill" id="clock">--:--</span>
+    </div>
+    <div id="toque" role="button"><div><b>🔔</b><span>Toque aqui para ativar o som dos pedidos</span><small>O alarme toca sem parar até você aceitar o pedido</small></div></div>
+    <div id="somBar">🔇 O navegador bloqueou o som. Toque para ativar os alertas de novos pedidos. <button id="bAtiva">Ativar som</button></div>
+    <div id="pview">
+      <div class="kpis">
+        <div class="kpi"><small>Pedidos hoje</small><b id="kQ">0</b></div>
+        <div class="kpi"><small>Faturamento hoje</small><b id="kV">R$ 0,00</b></div>
+        <div class="kpi"><small>Ticket médio</small><b id="kT">R$ 0,00</b></div>
+        <div class="kpi"><small>Em andamento</small><b id="kA">0</b></div>
+      </div>
+      <div class="fbar"><div class="chips" id="chips"></div><span class="sp"></span><div class="vsw"><button data-vm="quadro">▦ Quadro</button><button data-vm="lista">☰ Lista</button></div></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="cols" id="cols"></div>
+      <div id="lista" class="lst"></div>
+      <div class="fins"><details id="finD"><summary id="finS">Finalizados hoje (0)</summary><div id="fin"></div></details></div>
+    </div>
+    <section id="mesas" class="vw">
+      <div class="mhd"><div class="leg"><span class="lv"><i></i>Disponível <b id="mLiv">0</b></span><span class="lo"><i></i>Ocupada <b id="mOcu">0</b></span></div></div>
+      <div class="inf">A mesa fica <b style="color:#ef4444">vermelha</b> assim que o cliente faz o pedido pelo QR Code da mesa. Quando o balcão receber o pagamento, toque na mesa e em <b>✅ Pagamento concluído</b>: ela volta a ficar <b style="color:#22c55e">verde</b>.</div>
+      <div class="mgrid" id="mGrid"></div>
+    </section>
+    <section id="itens">
+      <div class="ih"><input id="iBusca" placeholder="🔎 Buscar item (ex.: x-salada, calabresa)"><button class="tb" id="iTudo">✅ Liberar tudo</button><button class="tb" id="iVolta">← Voltar aos pedidos</button></div>
+      <div class="inf">Toque para marcar um item como <b>Esgotado</b>: ele aparece como "Esgotado hoje" no cardápio de todos os clientes na hora. Toque de novo para liberar. Em <b>Sabores de Pizza</b> você esgota um sabor só (ex.: acabou o catupiry).</div>
+      <div id="iLista"><div class="vazio">Carregando itens…</div></div>
+    </section>
+    <section id="hist" class="vw">
+      <div class="ih"><input type="date" id="hData" aria-label="Dia"><input id="hBusca" placeholder="🔎 Nome, nº do pedido, bairro ou motoboy"><select id="hModo" aria-label="Tipo"><option value="">Todos</option><option value="entrega">🛵 Entrega</option><option value="mesa">🍽️ Mesa</option><option value="retirada">🏪 Balcão</option></select><button class="tb" id="hVolta">← Voltar aos pedidos</button></div>
+      <div class="inf">Todo pedido fica salvo aqui como <b>2ª via</b>: cliente, endereço, localização, itens, pagamento, motoboy e os horários de cada etapa. Escolha o dia para ver os anteriores.</div>
+      <div id="hRes"></div><div id="hLista"></div>
+    </section>
+    <section id="moto" class="vw">
+      <div class="ih"><input type="date" id="mData" aria-label="Dia"><button class="tb" id="mNovo">➕ Cadastrar / editar motoboys</button><button class="tb" id="mVolta">← Voltar aos pedidos</button></div>
+      <div class="inf">Toda vez que você envia um pedido pelo botão <b>💬</b>, ele fica registrado no motoboy que levou. Aqui você vê, por dia, quantas entregas cada um fez e quais foram.</div>
+      <div id="mRes"></div><div id="mLista"></div>
+    </section>
+  </main>
+</div></section>
+<div id="mMesa" class="mdl"><div class="bx"><div class="mh"><h3>🍽️ Mesa <span id="mmNum"></span></h3><button class="xx" data-fecha="mMesa" aria-label="Fechar">✕</button></div><div id="mmCorpo"></div></div></div>
+<div id="mImp" class="mdl"><div class="bx"><div class="mh"><h3>🖨️ Impressora de bobina</h3><button class="xx" data-fecha="mImp" aria-label="Fechar">✕</button></div>
+  <p class="mp">A comanda sai no formato de <b>bobina térmica</b> (não é folha A4) e vai direto para a impressora, sem perguntar nada antes.</p>
+  <div class="isec"><small>Como a impressora está ligada</small><div class="iopt"><button data-icon="cabo">🔌 Cabo USB</button><button data-icon="bt">📶 Bluetooth</button><button data-icon="serial">🔗 Porta COM</button></div><div class="idesc" id="iDesc"></div></div>
+  <div class="isec"><small>Largura da bobina</small><div class="iopt"><button data-ilarg="80">80 mm</button><button data-ilarg="58">58 mm</button></div></div>
+  <div class="isec" id="iBaudS"><small>Velocidade da porta (baud)</small><select id="iBaud"><option>9600</option><option>19200</option><option>38400</option><option>115200</option></select></div>
+  <div class="ist" id="iSt"></div>
+  <div class="cbar"><button id="iConecta">🔗 Conectar impressora</button><button id="iTeste">🧾 Imprimir teste</button></div>
+  <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><ol>
+    <li>No Windows, deixe a impressora de bobina como <b>impressora padrão</b> (Configurações › Impressoras › Definir como padrão) e, nas preferências dela, escolha o papel de bobina (80 mm ou 58 mm).</li>
+    <li>Feche o Chrome. Clique com o botão direito no atalho do Chrome › <b>Propriedades</b>. No campo <b>Destino</b>, no final (depois das aspas), dê um espaço e escreva <code>--kiosk-printing</code>. Clique em OK.</li>
+    <li>Abra o painel por esse atalho. Pronto: as comandas saem direto na bobina, sem aparecer nenhuma janela.</li></ol></details>
+</div></div>
+<div id="bob" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="bobK"><rect x="0" y="25.5" width="48" height="23"/></clipPath></defs><rect x="10" y="9" width="28" height="9" rx="3" fill="#b47a00"/><rect x="5" y="14" width="38" height="17" rx="5" fill="#f2b705"/><g clip-path="url(#bobK)"><g class="pp"><path d="M14 22h20v20l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6z" fill="#fff"/><path d="M17 30h14M17 33.5h10M17 37h12" stroke="#9a8a7a" stroke-width="1.3"/></g></g><rect x="11" y="24" width="26" height="2.6" rx="1.3" fill="#5e0508"/><circle cx="37.5" cy="19" r="1.8" fill="#22c55e"/></svg><div><b id="bobT">Imprimindo na bobina</b><small id="bobS"></small></div><button id="bobC" style="display:none">Conectar</button></div>
 <div id="mCalc" class="mdl"><div class="bx"><div class="mh"><h3>🧮 Dividir conta · #<span id="cNum"></span></h3><button class="xx" data-fecha="mCalc" aria-label="Fechar">✕</button></div>
   <p class="mp">Marque o que esta pessoa vai pagar. Toque em <b>÷</b> para dividir qualquer item em partes. Depois escolha a forma de pagamento e toque em <b>Registrar pagamento</b>.</p>
   <div class="cbar"><button id="cTodos">☑️ Marcar tudo</button><button id="cLimpa">Desmarcar</button><button id="cZera">↺ Recomeçar</button></div>
@@ -562,7 +754,7 @@ desenhaAuto();
 const min=p=>Math.floor((Date.now()-p.criado)/60000);
 const AC_BT={recebido:[["preparo","Aceitar e preparar","prep"]],preparo:[["pronto","Marcar como pronto","pr"]],pronto:[["saiu","Saiu para entrega","sai"]],saiu:[["entregue","Entregue ✔",""]]};
 function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",p.modo==="mesa"?"Entregue na mesa ✔":"Cliente retirou ✔",""]]:AC_BT[p.status]||[], m=min(p), tel=String(p.cliente.tel||"").replace(/\D/g,"");
-  return `<div class="cd${p.status==="recebido"||altPend(p.id)?" novo":""}"><div class="ch"><span class="nm">#${esc(p.num)}</span><span class="md${p.modo==="entrega"?"":" ret"}">${p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):"🏪 BALCÃO"}</span>
+  return `<div id="cd-${esc(p.id)}" class="cd k-${canalDe(p)}${p.status==="recebido"||altPend(p.id)?" novo":""}"><div class="ch"><span class="nm">#${esc(p.num)}</span><span class="md${p.modo==="entrega"?"":" ret"} k-${canalDe(p)}">${p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):"🏪 BALCÃO"}</span>
     <span class="tm">${hm(p.criado)}<b class="${m>=45?"late":""}">${m<1?"agora":m+" min"}</b></span></div>
    <div class="cb"><div class="cl"><span>👤 ${esc(p.cliente.nome)}</span>${tel?`<a href="#" data-wa="${tel}" data-wt="${esc(`Olá, ${p.cliente.nome}! Aqui é do Lanche Paiva, sobre o seu pedido #${p.num}.`)}" title="Abrir conversa no WhatsApp">💬 ${esc(p.cliente.tel)}</a>`:""}</div>
     ${p.foraHorario?`<div class="ob">🕡 Pedido feito fora do horário</div>`:""}
@@ -572,12 +764,12 @@ function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",
     ${p.entregador?`<div class="mt">🛵 Motoboy: <b>${esc(p.entregador)}</b>${p.hist&&p.hist.enviado?" · enviado às "+hm(p.hist.enviado):""}</div>`:""}<div class="tt"><span>Total</span><span>${R(p.total)}</span></div>
     <div class="pg">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}`:""}${p.taxa?` · entrega ${R(p.taxa)}`:""}</div></div>
    <div class="ac">${nx.map(([s,t,c])=>`<button class="go ${c}" data-st="${s}" data-id="${p.id}">${t}</button>`).join("")}<button class="sm z" data-zap="${p.id}" title="Enviar para o WhatsApp do entregador">💬</button>${["recebido","preparo"].includes(p.status)?`<button class="sm" data-ed="${p.id}" title="Editar pedido">✏️</button>`:""}<button class="sm" data-calc="${p.id}" title="Dividir conta">🧮</button><button class="sm" data-pr="${p.id}" title="Imprimir">🖨️</button>${p.status==="recebido"?`<button class="sm x" data-st="cancelado" data-id="${p.id}" title="Cancelar">✕</button>`:`<span></span>`}</div></div>`; }
-function desenha(){ const at=PED.filter(p=>COLS.some(c=>c[0]===p.status)), fin=PED.filter(p=>p.status==="entregue"||p.status==="cancelado"), ok=PED.filter(p=>p.status!=="cancelado");
-  $("#cols").innerHTML=COLS.map(([k,t])=>{ const l=at.filter(p=>p.status===k); return `<div class="col c-${k}${ABA===k?" on":""}"><h2>${t}<span class="n">${l.length}</span></h2>${l.map(card).join("")||`<div class="vazio">Nenhum pedido aqui</div>`}</div>`; }).join("");
-  $("#tabs").innerHTML=COLS.map(([k,t])=>`<button class="${ABA===k?"on":""}" data-aba="${k}">${t} (${at.filter(p=>p.status===k).length})</button>`).join("");
+function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&noCanal(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&noCanal(p)), ok=PED.filter(p=>p.status!=="cancelado");
+  $("#cols").style.setProperty("--nc",CV.length); $("#cols").innerHTML=CV.map(([k,t])=>{ const l=at.filter(p=>p.status===k); return `<div class="col c-${k}${ABA===k?" on":""}"><h2>${t}<span class="n">${l.length}</span></h2>${l.map(card).join("")||`<div class="vazio">Nenhum pedido aqui</div>`}</div>`; }).join("");
+  $("#tabs").innerHTML=CV.map(([k,t])=>`<button class="${ABA===k?"on":""}" data-aba="${k}">${t} (${at.filter(p=>p.status===k).length})</button>`).join("");
   $("#finS").textContent=`Finalizados hoje (${fin.length})`;
   $("#fin").innerHTML=fin.slice().reverse().map(p=>`<div class="fl"><span>${p.status==="cancelado"?"❌":"✔"} #${esc(p.num)} · ${esc(p.cliente.nome)} · ${R(p.total)}</span><span>${hm(p.hist&&p.hist[p.status])}</span></div>`).join("")||`<div class="vazio">Nenhum ainda</div>`;
-  const fat=ok.reduce((a,p)=>a+p.total,0); $("#kQ").textContent=ok.length; $("#kV").textContent=R(fat); $("#kT").textContent=R(ok.length?fat/ok.length:0); $("#kA").textContent=at.length;
+  const fat=ok.reduce((a,p)=>a+p.total,0); $("#kQ").textContent=ok.length; $("#kV").textContent=R(fat); $("#kT").textContent=R(ok.length?fat/ok.length:0); $("#kA").textContent=atT.length;
   $("#dia").textContent=new Date().toLocaleDateString("pt-BR",{timeZone:"America/Manaus",weekday:"long",day:"2-digit",month:"long"}); window.posDesenha&&posDesenha(); }
 setInterval(()=>{ $("#clock").textContent=new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}); if(PED.length) desenha(); },20000);
 $("#clock").textContent=new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"});
@@ -607,7 +799,7 @@ function desenhaItens(){ const q=nk($("#iBusca").value), grupos={}, ordem=[];
   $("#iLista").innerHTML=ordem.map(c=>`<div class="grp"><h3>${esc(c)}<small>${grupos[c].filter(i=>OFFP[i.key]).length?grupos[c].filter(i=>OFFP[i.key]).length+" esgotado(s)":"tudo disponível"}</small></h3>${grupos[c].map(i=>{ const off=!!OFFP[i.key];
     return `<div class="ir${off||!i.planilha?" off":""}"><div class="nm"><b>${esc(i.nome)}</b><small>${esc(i.preco?("R$ "+i.preco):"")}</small></div>${!i.planilha?`<button class="sw pl" disabled>Desativado na planilha</button>`:`<button class="sw ${off?"off":"on"}" data-tg="${esc(i.key)}">${off?"⛔ Esgotado":"✅ Disponível"}</button>`}</div>`; }).join("")}</div>`).join("")||`<div class="vazio">Nenhum item encontrado.</div>`; }
 async function salvaOff(novo){ try{ await DB.salvarOff(novo); const s=$("#salvo"); s.classList.add("on"); clearTimeout(s._t); s._t=setTimeout(()=>s.classList.remove("on"),1600); }catch(e){ alert(ERRO(e)); } }
-function mostra(v){ VIEW=v; const ped=v==="pedidos"; $("#itens").style.display=v==="itens"?"block":"none"; $("#hist").style.display=v==="hist"?"block":"none"; $("#moto").style.display=v==="moto"?"block":"none";
+function mostra(v){ VIEW=v; const ped=v==="pedidos"; $("#pview").style.display=ped?"":"none"; $("#mesas").style.display=v==="mesas"?"block":"none"; $$("[data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===v)); $("#vt").textContent=({pedidos:"Pedidos",mesas:"Mesas",itens:"Itens do dia",hist:"Pedidos feitos",moto:"Motoboys"})[v]||""; document.body.classList.remove("sbOpen"); if(v==="mesas"){ desenhaMesas(); carregaOntem(true); } $("#itens").style.display=v==="itens"?"block":"none"; $("#hist").style.display=v==="hist"?"block":"none"; $("#moto").style.display=v==="moto"?"block":"none";
   $$(".kpis,.tabs,.cols,.fins").forEach(e=>e.style.display=ped?"":"none"); $("#bItens").classList.toggle("on",v==="itens"); $("#bHist").classList.toggle("on",v==="hist"); $("#bMoto").classList.toggle("on",v==="moto");
   if(v==="itens"&&!CAT.length) carregaCatalogo(); if(v==="hist") carregaHist(); if(v==="moto") carregaMoto(); if(!ped) scrollTo(0,0); }
 $("#bItens").onclick=()=>mostra(VIEW==="itens"?"pedidos":"itens"); $("#iVolta").onclick=()=>mostra("pedidos");
@@ -655,13 +847,7 @@ function enviaZap(p){ const n=entNum(); if(!n){ ZAP_PEND=p; abreEnt("Cadastre o 
   window.open(`https://wa.me/55${n}?text=${encodeURIComponent(msgZap(p))}`,"_blank"); }
 
 /* ---------- ações ---------- */
-function imprimir(p,via2){ try{ DB.atualizar&&p.id&&DB.atualizar(p.id,{"hist.impresso":Date.now()}).catch(()=>{}); }catch(e){}
-  $("#rc").innerHTML=`<h3>Lanche Paiva</h3>${via2?`<div class="c"><b>*** 2ª VIA ***</b></div>`:""}<div class="c">Pedido #${esc(p.num)} · ${hm(p.criado)}</div><div class="c"><b>${p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+esc(p.mesa||""):"BALCÃO"}</b></div><hr>
-  ${p.itens.map(i=>`<div class="r"><b>${i.q}x ${esc(i.n)}</b><span>${R(i.p*i.q)}</span></div>${(i.det||[]).map(d=>`<div>&nbsp; ${esc(d)}</div>`).join("")}`).join("")}<hr>
-  <div class="r"><span>Subtotal</span><span>${R(p.subtotal)}</span></div>${p.taxa?`<div class="r"><span>Entrega</span><span>${R(p.taxa)}</span></div>`:""}<div class="r"><b>TOTAL</b><b>${R(p.total)}</b></div>
-  <div>Pagamento: ${esc(p.pag)}${p.troco?` (troco p/ R$ ${esc(p.troco)})`:""}</div><hr>
-  <div><b>${esc(p.cliente.nome)}</b>${p.cliente.tel?" · "+esc(p.cliente.tel):""}</div>${p.end?`<div>${esc(p.end.rua)}${p.end.num?", "+esc(p.end.num):""} - ${esc(p.end.bairro)}</div>${p.end.comp?`<div>${esc(p.end.comp)}</div>`:""}${p.end.ref?`<div>Ref: ${esc(p.end.ref)}</div>`:""}`:""}${p.end&&p.end.loc?`<div>Localização enviada pelo cliente</div>`:""}${p.entregador?`<div>Motoboy: ${esc(p.entregador)}</div>`:""}${p.obs?`<hr><div>OBS: ${esc(p.obs)}</div>`:""}`;
-  window.print(); }
+/* imprimir(): ver bloco v4 (impressora de bobina) */
 document.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(d.aba){ ABA=d.aba; desenha(); return; }
   if(d.tg){ const n={...OFFP}; if(n[d.tg]) delete n[d.tg]; else n[d.tg]=true; OFFP=n; desenhaItens(); salvaOff(n); return; }
@@ -928,6 +1114,167 @@ document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b
   if(d.cg&&CALC){ const l=CALC.u.filter(x=>x.g===+d.cg&&!x.pago), marca=l.some(x=>!x.sel); l.forEach(x=>x.sel=marca); desenhaCalc(); return; }
   if(d.cp&&CALC){ CALC.pes=Math.max(1,Math.min(30,CALC.pes+ +d.cp)); desenhaCalc(); return; }
 });
+
+/* =================== v4: canais (Delivery/Balcão/Mesas), lista, mesas e impressora de bobina =================== */
+const MESAS_TOTAL=30;
+let CANAL="todos", VMODO="quadro"; try{ CANAL=localStorage.getItem("painel_canal")||"todos"; VMODO=localStorage.getItem("painel_vmodo")||"quadro"; }catch(e){}
+const canalDe=p=>p.modo==="entrega"?"entrega":p.modo==="mesa"?"mesa":"balcao";
+const noCanal=p=>CANAL==="todos"||canalDe(p)===CANAL;
+const colsV=()=>CANAL==="balcao"||CANAL==="mesa"?COLS.filter(c=>c[0]!=="saiu"):COLS;
+const CANAIS=[["todos","Todos"],["entrega","🛵 Delivery"],["balcao","🏪 Balcão"],["mesa","🍽️ Mesas"]];
+const ST_LB={recebido:["Novo","s-novo"],preparo:["Em preparo","s-prep"],pronto:["Pronto","s-pronto"],saiu:["Saiu p/ entrega","s-saiu"],entregue:["Finalizado","s-fim"],cancelado:["Cancelado","s-canc"]};
+const CN_LB={entrega:["🛵","Delivery"],balcao:["🏪","Balcão"],mesa:["🍽️","Mesa"]};
+ETQ.liberada="Pago · mesa liberada";
+
+function desenhaStt(){ const b=PED.filter(noCanal), n=s=>b.filter(p=>p.status===s).length;
+  $("#stt").innerHTML=[["Novos",n("recebido"),"k1"],["Em preparo",n("preparo"),"k2"],["Prontos",n("pronto")+n("saiu"),"k3"],["Finalizados",n("entregue"),"k4"]].map(([t,v,c])=>`<div class="sk ${c}"><small>${t}</small><b>${v}</b></div>`).join("");
+  const at=PED.filter(p=>p.status==="recebido").length; $("#nPedN").textContent=at||""; }
+function desenhaChips(){ const at=PED.filter(p=>p.status!=="entregue"&&p.status!=="cancelado");
+  $("#chips").innerHTML=CANAIS.map(([k,t])=>{ const n=k==="todos"?at.length:at.filter(p=>canalDe(p)===k).length; return `<button class="chip${CANAL===k?" on":""}" data-canal="${k}">${t}${n?`<em>${n}</em>`:""}</button>`; }).join("");
+  $$("[data-vm]").forEach(b=>b.classList.toggle("on",b.dataset.vm===VMODO)); document.body.classList.toggle("vLista",VMODO==="lista"); }
+function desenhaLista(){ if(VMODO!=="lista") return; const l=PED.filter(noCanal).slice().sort((a,b)=>b.criado-a.criado);
+  $("#lista").innerHTML=`<table class="tbl"><thead><tr><th>Pedido</th><th>Canal</th><th>Cliente</th><th>Status</th><th>Tempo</th><th class="r">Total</th><th></th></tr></thead><tbody>${l.map(p=>{ const c=canalDe(p), s=ST_LB[p.status]||[p.status,""], m=min(p), fim=p.status==="entregue"||p.status==="cancelado";
+    return `<tr data-ir="${esc(p.id)}" class="${p.status==="recebido"?"rnv":""}"><td><b>#${esc(p.num)}</b></td><td><span class="cnl c-${c}"><i>${CN_LB[c][0]}</i>${CN_LB[c][1]}${c==="mesa"&&p.mesa?" "+esc(p.mesa):""}</span></td><td>${esc(p.cliente.nome)}</td><td><span class="stb ${s[1]}">${s[0]}</span></td><td>${fim?hm(p.criado):m<1?"agora":m+" min"}</td><td class="r"><b>${R(p.total)}</b></td><td class="r"><button class="sm3" data-pr="${esc(p.id)}" title="Imprimir">🖨️</button></td></tr>`; }).join("")||`<tr><td colspan="7" class="vazio">Nenhum pedido hoje${CANAL!=="todos"?" neste canal":""}</td></tr>`}</tbody></table>`; }
+function abreDaLista(id){ const p=PED.find(x=>x.id===id); if(!p) return;
+  if(p.status==="entregue"||p.status==="cancelado"){ mostra("hist"); return; }
+  VMODO="quadro"; try{ localStorage.setItem("painel_vmodo",VMODO); }catch(e){} ABA=p.status; desenha();
+  setTimeout(()=>{ const el=document.getElementById("cd-"+id); if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),3000); } },60); }
+
+/* ---- 🍽️ mesas: vermelha quando o cliente pede pelo QR Code, verde quando o balcão confirma o pagamento ---- */
+let ONTEM=[], ontemT=0, MESA_AB=null;
+const diaISO=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(t));
+const horaMao=()=>+new Intl.DateTimeFormat("en-GB",{timeZone:"America/Manaus",hour:"2-digit",hour12:false}).format(new Date());
+/* a loja vira a noite (18h às 03h): depois da meia-noite as mesas abertas antes dela continuam ocupadas */
+async function carregaOntem(forca){ if($("#app").style.display!=="block") return; if(horaMao()>=12){ if(ONTEM.length){ ONTEM=[]; desenhaMesas(); } return; }
+  if(!forca&&Date.now()-ontemT<60000) return; ontemT=Date.now();
+  try{ ONTEM=(await DB.listarDia(diaISO(Date.now()-864e5))).filter(p=>!p.alteracaoDe); }catch(e){} desenhaMesas(); }
+const nMesa=v=>{ const s=String(v??"").trim().replace(/^mesa\s*/i,""); return /^\d+$/.test(s)?String(+s):s.toUpperCase(); };
+function pedMesa(){ const vistos=new Set(), l=[]; [...PED,...ONTEM].forEach(p=>{ if(vistos.has(p.id)) return; vistos.add(p.id); if(p.modo==="mesa"&&p.status!=="cancelado"&&!p.mesaLib&&nMesa(p.mesa)) l.push(p); }); return l; }
+function mapaMesas(){ const m=new Map(); for(let i=1;i<=MESAS_TOTAL;i++) m.set(String(i),[]);
+  pedMesa().forEach(p=>{ const k=nMesa(p.mesa); if(!m.has(k)) m.set(k,[]); m.get(k).push(p); }); return m; }
+const pagoDe=p=>(p.pagamentos||[]).reduce((a,x)=>a+(+x.v||0),0);
+const dur=mm=>mm<60?mm+" min":Math.floor(mm/60)+"h"+String(mm%60).padStart(2,"0");
+function desenhaMesas(){ const m=mapaMesas(); let liv=0, ocu=0;
+  const h=[...m.entries()].map(([k,ps])=>{ const o=ps.length>0; o?ocu++:liv++;
+    const tot=ps.reduce((a,p)=>a+(+p.total||0),0), pago=ps.reduce((a,p)=>a+pagoDe(p),0), mm=o?Math.floor((Date.now()-Math.min(...ps.map(p=>p.criado)))/60000):0, nv=ps.some(p=>p.status==="recebido");
+    return `<button class="mesa ${o?"ocu":"liv"}${nv?" mnv":""}" data-mesa="${esc(k)}" aria-label="Mesa ${esc(k)}: ${o?"ocupada":"disponível"}"><span class="mq"><span class="mn2"><small>MESA</small>${esc(k)}</span><span class="ms2">${o?"Ocupada":"Livre"}</span></span>${o?`<span class="mi">${R(tot)}</span><span class="mt2">⏱ ${dur(mm)} · ${ps.length} pedido${ps.length>1?"s":""}${pago>0.004?" · pago "+R(pago):""}</span>`:`<span class="mi">Disponível</span>`}</button>`; }).join("");
+  $("#mGrid").innerHTML=h; $("#mLiv").textContent=liv; $("#mOcu").textContent=ocu; $("#nMesN").textContent=ocu||"";
+  if(MESA_AB&&$("#mMesa").classList.contains("on")) desenhaMesaM(); }
+function abreMesa(k){ MESA_AB=k; desenhaMesaM(); $("#mMesa").classList.add("on"); }
+function desenhaMesaM(){ const k=MESA_AB, ps=(mapaMesas().get(k)||[]).slice().sort((a,b)=>a.criado-b.criado); $("#mmNum").textContent=k;
+  if(!ps.length){ const url=new URL("index.html?mesa="+encodeURIComponent(k),location.href).href;
+    $("#mmCorpo").innerHTML=`<div class="mst liv">🟢 Mesa disponível</div><p class="mp">Quando o cliente fizer o pedido pelo QR Code desta mesa, ela fica vermelha aqui na hora.</p><div class="mqr"><small>Link do QR Code da mesa ${esc(k)}</small><input readonly value="${esc(url)}" onclick="this.select()"><button id="mmCopia" data-url="${esc(url)}">📋 Copiar link</button></div>`; return; }
+  const tot=ps.reduce((a,p)=>a+(+p.total||0),0), pago=ps.reduce((a,p)=>a+pagoDe(p),0);
+  $("#mmCorpo").innerHTML=`<div class="mst ocu">🔴 Ocupada desde ${hm(ps[0].criado)} · ${dur(Math.floor((Date.now()-ps[0].criado)/60000))}</div>`
+    +ps.map(p=>{ const s=ST_LB[p.status]||[p.status,""]; return `<div class="mpd"><div class="mph"><b>#${esc(p.num)}</b><span class="stb ${s[1]}">${s[0]}</span><span>${hm(p.criado)}</span><span class="sp"></span><b>${R(p.total)}</b></div><div class="mpi">${p.itens.map(i=>`${i.q}x ${esc(i.n)}`).join(" · ")}</div>${p.cliente&&p.cliente.nome?`<small>👤 ${esc(p.cliente.nome)} · 💳 ${esc(p.pag||"")}</small>`:""}<div class="mpa"><button data-mcalc="${esc(p.id)}">🧮 Dividir / receber</button><button data-mpr="${esc(p.id)}">🖨️ Comanda</button></div></div>`; }).join("")
+    +`<div class="mtt"><span>Total da mesa</span><b>${R(tot)}</b></div>${pago>0.004?`<div class="mpg">Já registrado no 🧮: ${R(pago)} · falta ${R(Math.max(0,tot-pago))}</div>`:""}`
+    +`<div class="mbt"><button class="mb1" id="mmConta">🖨️ Imprimir conta da mesa</button><button class="mb2" id="mmLib">✅ Pagamento concluído · liberar mesa</button></div>`; }
+async function liberaMesa(k){ const ps=mapaMesas().get(k)||[], b=$("#mmLib"); if(!ps.length) return; const t=Date.now(); if(b) b.disabled=true;
+  try{ await Promise.all(ps.map(p=>DB.atualizar(p.id,{mesaLib:t,"hist.liberada":t}))); ps.forEach(p=>{ p.mesaLib=t; p.hist={...(p.hist||{}),liberada:t}; });
+    fechaM("mMesa"); MESA_AB=null; desenhaMesas(); toastS(`🟢 Mesa ${k} liberada: disponível de novo`,2600); }
+  catch(e){ alert(ERRO(e)); if(b) b.disabled=false; } }
+function contaMesa(k,ps){ const o=[["c","Lanche Paiva",1,1],["c","CONTA · MESA "+k,1,1],["c",new Date().toLocaleString("pt-BR",{timeZone:"America/Manaus",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})],["hr"]];
+  let tot=0, pago=0; ps.forEach(p=>{ tot+=+p.total||0; pago+=pagoDe(p); o.push(["t",`Pedido #${p.num} · ${hm(p.criado)}`,1]); p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q)]); (i.det||[]).forEach(d=>o.push(["d",d])); }); });
+  o.push(["hr"],["r","TOTAL DA MESA",R(tot),1]); if(pago>0.004) o.push(["r","Já pago",R(pago)],["r","Falta pagar",R(Math.max(0,tot-pago)),1]);
+  o.push(["hr"],["c","Obrigado pela preferência!"],["c","@_lanchepaiva"]); return o; }
+
+/* ---- 🖨️ impressora de bobina: cabo USB, Bluetooth ou porta COM; imprime direto ---- */
+const IMPK="painel_impressora"; let IMP={con:"cabo",larg:80,baud:9600}; try{ IMP={...IMP,...JSON.parse(localStorage.getItem(IMPK)||"{}")}; }catch(e){}
+const CON_NM={cabo:"Cabo USB",bt:"Bluetooth",serial:"Porta COM"};
+let BT=null, SP=null, IMP_PEND=[];
+function salvaImp(){ try{ localStorage.setItem(IMPK,JSON.stringify(IMP)); }catch(e){} aplicaPagina(); desenhaImp(); }
+function aplicaPagina(){ let s=$("#pgsz"); if(!s){ s=document.createElement("style"); s.id="pgsz"; document.head.appendChild(s); }
+  s.textContent=IMP.larg==58?"@page{margin:0}#rc{width:48mm!important;padding:1mm 1mm 4mm!important;font-size:11px!important}":"@page{margin:0}#rc{width:72mm!important;padding:2mm 2mm 5mm!important}"; }
+const asc=s=>String(s??"").replace(/[ªº°]/g,m=>({"ª":"a","º":"o","°":"o"}[m])).replace(/[·•]/g,"-").replace(/[—–]/g,"-").replace(/[“”]/g,'"').replace(/[‘’]/g,"'").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7e]/g,"").replace(/ +/g," ").trim();
+function quebra(s,w){ const out=[]; let l=""; s.split(" ").forEach(p=>{ while(p.length>w){ if(l){ out.push(l); l=""; } out.push(p.slice(0,w)); p=p.slice(w); } if(!p) return; if(!l) l=p; else if((l+" "+p).length<=w) l+=" "+p; else { out.push(l); l=p; } }); if(l) out.push(l); return out.length?out:[""]; }
+/* comanda como lista de linhas: ["c",texto,negrito,grande] centro · ["r",esq,dir,negrito] · ["t",texto,negrito] · ["d",detalhe] · ["hr"] */
+function opsHTML(ops){ return ops.map(([k,a,b,c])=>k==="hr"?"<hr>":k==="c"?`<div class="c${b?" b":""}${c?" g":""}">${esc(a)}</div>`:k==="r"?`<div class="r${c?" b":""}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`:k==="d"?`<div class="d">${esc(a)}</div>`:`<div class="${b?"b":""}">${esc(a)}</div>`).join(""); }
+function opsESC(ops){ const W=IMP.larg==58?32:48, B=[], add=(...x)=>B.push(...x), lin=s=>{ for(const ch of s) B.push(ch.charCodeAt(0)); B.push(10); };
+  add(27,64,27,116,0,27,50);
+  ops.forEach(([k,a,b,c])=>{
+    if(k==="hr"){ add(27,97,0); lin("-".repeat(W)); return; }
+    if(k==="c"){ add(27,97,1,27,69,b?1:0,29,33,c?17:0); quebra(asc(a),c?W/2:W).forEach(lin); add(29,33,0,27,69,0,27,97,0); return; }
+    if(k==="d"){ add(27,97,0); quebra(asc(a),W-4).forEach((l,i)=>lin((i?"    ":"  - ")+l)); return; }
+    if(k==="r"){ add(27,97,0,27,69,c?1:0); const d=asc(b), L=quebra(asc(a),Math.max(8,W-d.length-1)); L.forEach((l,i)=>lin(i===L.length-1?l+" ".repeat(Math.max(1,W-l.length-d.length))+d:l)); add(27,69,0); return; }
+    add(27,97,0,27,69,b?1:0); quebra(asc(a),W).forEach(lin); add(27,69,0); });
+  add(27,100,4,29,86,66,0); return new Uint8Array(B); }
+/* Bluetooth (BLE) — serviços usados pelas impressoras térmicas mais comuns */
+const BT_SV=["000018f0-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000ff00-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","0000fee7-0000-1000-8000-00805f9b34fb","0000ae30-0000-1000-8000-00805f9b34fb"];
+async function btConecta(pedir){ if(!navigator.bluetooth) throw new Error("Este navegador não tem Bluetooth. Use o Google Chrome ou o Edge.");
+  let dev=BT&&BT.dev;
+  if(!dev&&navigator.bluetooth.getDevices){ try{ dev=(await navigator.bluetooth.getDevices()).find(d=>d.id===IMP.btId)||null; }catch(e){} }
+  if(!dev){ if(!pedir) throw new Error("sem-impressora"); dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BT_SV}); }
+  const srv=await dev.gatt.connect(); let ch=null;
+  for(const s of await srv.getPrimaryServices()){ let cs=[]; try{ cs=await s.getCharacteristics(); }catch(e){} ch=cs.find(c=>c.properties.writeWithoutResponse||c.properties.write); if(ch) break; }
+  if(!ch) throw new Error("Essa impressora não aceitou impressão por Bluetooth.");
+  if(!BT||BT.dev!==dev) dev.addEventListener("gattserverdisconnected",()=>{ if(BT) BT.ch=null; desenhaImp(); });
+  BT={dev,ch}; IMP.btId=dev.id; IMP.btNome=dev.name||"Impressora Bluetooth"; salvaImp(); return BT; }
+async function btEnvia(bytes){ if(!BT||!BT.ch||!BT.dev.gatt.connected) await btConecta(false); const ch=BT.ch, semR=ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse;
+  for(let i=0;i<bytes.length;i+=100){ const p=bytes.slice(i,i+100); if(semR) await ch.writeValueWithoutResponse(p); else await ch.writeValue(p); await new Promise(r=>setTimeout(r,20)); } }
+/* porta COM / serial — Bluetooth pareado no Windows ou cabo USB-serial; o navegador lembra a porta */
+async function spPorta(pedir){ if(!navigator.serial) throw new Error("Este navegador não tem porta serial. Use o Google Chrome ou o Edge no computador.");
+  if(SP) return SP; let p=(await navigator.serial.getPorts())[0]; if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort(); }
+  try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } SP=p; desenhaImp(); return p; }
+async function spEnvia(bytes){ const p=await spPorta(false), w=p.writable.getWriter(); try{ await w.write(bytes); } finally{ w.releaseLock(); } }
+async function enviaESC(ops){ const b=opsESC(ops); if(IMP.con==="bt") return btEnvia(b); try{ await spEnvia(b); }catch(e){ if(/sem-impressora/.test(e.message)) throw e; try{ await SP.close(); }catch(x){} SP=null; await spEnvia(b); } }
+function bobina(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=msg||`Imprimindo na bobina ${IMP.larg} mm`; $("#bobS").textContent=err?"Toque em Conectar para imprimir o que ficou na fila":`${rot||""} · ${CON_NM[IMP.con]}`;
+  b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
+async function imprimeOps(ops,rot){ bobina(rot);
+  if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
+  $("#rc").innerHTML=opsHTML(ops); await new Promise(r=>setTimeout(r,60)); window.print(); }
+async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textContent="Conectando…";
+  try{ if(IMP.con==="bt"){ BT=null; await btConecta(true); } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
+    const f=IMP_PEND.splice(0); for(const [o,r] of f) await imprimeOps(o,r); }
+  catch(e){ desenhaImp(e.name==="NotFoundError"?null:e); } }
+function testeOps(){ return [["c","Lanche Paiva",1,1],["c","TESTE DE IMPRESSÃO",1],["hr"],["r","Bobina",IMP.larg+" mm"],["r","Conexão",CON_NM[IMP.con]],["r","1x X-Salada","R$ 21,00"],["d","Adicionais: Bacon"],["r","TOTAL","R$ 21,00",1],["hr"],["c","Tudo certo!"]]; }
+function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b.dataset.icon===IMP.con)); $$("[data-ilarg]").forEach(b=>b.classList.toggle("on",+b.dataset.ilarg===+IMP.larg));
+  $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
+  $("#iDesc").innerHTML=IMP.con==="cabo"?"Usa a impressora de bobina instalada no computador (cabo USB). Para sair direto, sem a janela do navegador, siga o passo a passo abaixo (é feito uma vez só)."
+    :IMP.con==="bt"?"Para impressoras térmicas Bluetooth (as portáteis de 58 e 80 mm). Toque em <b>Conectar impressora</b> e escolha a impressora uma vez; depois as comandas saem sozinhas. Funciona no Chrome/Edge do computador e do celular Android."
+    :"Para impressora Bluetooth já pareada no Windows (aparece como porta COM) ou cabo USB-serial. Toque em <b>Conectar impressora</b> e escolha a porta uma vez; o painel lembra nas próximas vezes.";
+  const st=$("#iSt"); let ok=false, t="";
+  if(IMP.con==="cabo"){ ok=true; t="✅ Pronta: usando a impressora de bobina do computador"; }
+  else if(IMP.con==="bt"){ ok=!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: toque em Conectar impressora`:"⚪ Nenhuma impressora escolhida: toque em Conectar impressora"; }
+  else { ok=!!SP; t=ok?"✅ Porta COM conectada":"⚪ Toque em Conectar impressora e escolha a porta"; }
+  if(err&&!/sem-impressora/.test(err.message||"")){ st.className="ist er"; st.textContent="⚠️ "+(err.message||"Não foi possível conectar"); } else { st.className="ist"+(ok?" ok":""); st.textContent=t; }
+  $("#bImp").textContent=`🖨️ Impressora · ${IMP.con==="cabo"?"cabo":IMP.con==="bt"?"Bluetooth":"COM"} ${IMP.larg}mm`; }
+function autoConecta(){ if(IMP.con==="bt") btConecta(false).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
+
+/* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
+function recibo(p,via2){ const o=[["c","Lanche Paiva",1,1]]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
+  o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):"BALCÃO",1,1],["hr"]);
+  p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
+  o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`],["hr"]);
+  o.push(["t",`${p.cliente.nome}${p.cliente.tel?" · "+p.cliente.tel:""}`,1]);
+  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""} - ${p.end.bairro}`]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo cliente"]); }
+  if(p.entregador) o.push(["t","Motoboy: "+p.entregador]); if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); return o; }
+function imprimir(p,via2){ try{ DB.atualizar&&p.id&&DB.atualizar(p.id,{"hist.impresso":Date.now()}).catch(()=>{}); }catch(e){}
+  imprimeOps(recibo(p,via2),`${via2?"2ª via · ":""}Pedido #${p.num}`); }
+
+/* ---- cliques da v4 ---- */
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("button,tr[data-ir]"); if(!b) return; const d=b.dataset;
+  if(d.nav){ mostra(d.nav); return; }
+  if(d.canal){ CANAL=d.canal; try{ localStorage.setItem("painel_canal",CANAL); }catch(x){} desenha(); return; }
+  if(d.vm){ VMODO=d.vm; try{ localStorage.setItem("painel_vmodo",VMODO); }catch(x){} desenha(); return; }
+  if(d.ir&&b.tagName==="TR"){ abreDaLista(d.ir); return; }
+  if(d.mesa!=null&&b.classList.contains("mesa")){ abreMesa(d.mesa); return; }
+  if(d.mcalc){ const p=pedMesa().find(x=>x.id===d.mcalc); p&&abreCalc(p); return; }
+  if(d.mpr){ const p=pedMesa().find(x=>x.id===d.mpr); p&&imprimir(p); return; }
+  if(d.icon){ IMP.con=d.icon; salvaImp(); autoConecta(); return; }
+  if(d.ilarg){ IMP.larg=+d.ilarg; salvaImp(); return; }
+  switch(b.id){
+    case "mmConta": { const ps=(mapaMesas().get(MESA_AB)||[]).slice().sort((a,c)=>a.criado-c.criado); if(ps.length) imprimeOps(contaMesa(MESA_AB,ps),"Conta da mesa "+MESA_AB); return; }
+    case "mmLib": liberaMesa(MESA_AB); return;
+    case "mmCopia": (navigator.clipboard?navigator.clipboard.writeText(d.url):Promise.reject()).then(()=>toastS("📋 Link da mesa copiado")).catch(()=>{ const i=$("#mmCorpo input"); i&&i.select(); }); return;
+    case "bImp": desenhaImp(); $("#mImp").classList.add("on"); document.body.classList.remove("sbOpen"); return;
+    case "iConecta": conectaImp(); return;
+    case "iTeste": imprimeOps(testeOps(),"Teste"); return;
+    case "bobC": $("#bob").classList.remove("on"); if(IMP.con==="cabo"){ const f=IMP_PEND.splice(0); f.forEach(([o,r])=>imprimeOps(o,r)); } else conectaImp(); return;
+    case "sbMenu": document.body.classList.toggle("sbOpen"); return; } });
+$("#iBaud").onchange=()=>{ IMP.baud=+$("#iBaud").value; if(SP){ SP.close().catch(()=>{}); SP=null; } salvaImp(); };
+{ const _pd=window.posDesenha; window.posDesenha=()=>{ _pd&&_pd(); desenhaStt(); desenhaChips(); desenhaLista(); desenhaMesas(); carregaOntem(); }; }
+setInterval(()=>{ desenhaMesas(); if(VMODO==="lista") desenhaLista(); carregaOntem(); },30000);
+aplicaPagina(); desenhaImp(); desenhaChips(); desenhaStt(); desenhaMesas(); autoConecta();
 </script>
 </body>
 </html>
