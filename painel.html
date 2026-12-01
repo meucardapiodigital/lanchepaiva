@@ -606,7 +606,8 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
    • Com FIREBASE_CONFIG  → MODO ONLINE (pedidos chegam no painel em qualquer aparelho)
    ===================================================================== */
 const LOJA_ID = "lanchepaiva";          // identificador da loja no banco (ex.: "conexaosabor")
-const FIREBASE_CONFIG = {
+const MODO_DEMO = false;   /* true = demonstração (fica só neste navegador, senha 1234) · false = online (Firebase, loja real) */
+const FIREBASE_CONFIG = MODO_DEMO ? null : {
   apiKey: "AIzaSyDEJS-Or6d5r_jW1msG9C1PUXRvMVGOKG8",
   authDomain: "meucardapiodigital-ce935.firebaseapp.com",
   projectId: "meucardapiodigital-ce935",
@@ -1276,5 +1277,6 @@ $("#iBaud").onchange=()=>{ IMP.baud=+$("#iBaud").value; if(SP){ SP.close().catch
 setInterval(()=>{ desenhaMesas(); if(VMODO==="lista") desenhaLista(); carregaOntem(); },30000);
 aplicaPagina(); desenhaImp(); desenhaChips(); desenhaStt(); desenhaMesas(); autoConecta();
 </script>
+<script src="gestao.js"></script>
 </body>
 </html>

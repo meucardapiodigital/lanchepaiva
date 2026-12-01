@@ -284,7 +284,8 @@ footer b{color:var(--red2)}
    • Com FIREBASE_CONFIG  → MODO ONLINE (pedidos chegam no painel em qualquer aparelho)
    ===================================================================== */
 const LOJA_ID = "lanchepaiva";          // identificador da loja no banco (ex.: "conexaosabor")
-const FIREBASE_CONFIG = {
+const MODO_DEMO = false;   /* true = demonstração (fica só neste navegador, senha 1234) · false = online (Firebase, loja real) */
+const FIREBASE_CONFIG = MODO_DEMO ? null : {
   apiKey: "AIzaSyDEJS-Or6d5r_jW1msG9C1PUXRvMVGOKG8",
   authDomain: "meucardapiodigital-ce935.firebaseapp.com",
   projectId: "meucardapiodigital-ce935",
@@ -368,6 +369,7 @@ const DB = (() => {
 
 </script>
 
+<script src="gestao.js"></script>
 <script>
 {
 /* ============ configuração ============ */
@@ -460,7 +462,7 @@ setTimeout(()=>{ $("#intro").classList.add("out"); setTimeout(()=>$("#intro").re
 const SECN=Object.fromEntries(SECOES.map(([k,t])=>[k,t]));
 ITENS.forEach((it,i)=>{ if(/^Kikão/.test(it.n)) it.img="hotdog"; it.id="m"+i; it.key=SECN[it.s]+"|"+it.n; it.g=it.g||[]; });
 let OFF={}, ABERTO=true, FECHADO=false;
-const imgDe=it=>IMG[it.img]||IMG[(SECOES.find(s=>s[0]===it.s)||[])[3]]||"";
+const imgDe=it=>it.foto||IMG[it.img]||IMG[(SECOES.find(s=>s[0]===it.s)||[])[3]]||"";
 
 /* ============ desenhar o cardápio ============ */
 let CART=lsG("paiva_cart2")||[];
@@ -470,7 +472,7 @@ const ctrl=it=>{ const q=CART.filter(l=>l.k===it.id).reduce((a,l)=>a+l.q,0);
   if(!simplesOk(it)){ const t=qtd(it.id); return `${t?`<span class="qb">${t}</span>`:""}<button class="add" data-open="${it.id}" aria-label="Escolher ${esc(it.n)}">+</button>`; }
   return q?`<div class="stp"><button data-sm="${it.id}" aria-label="Tirar um">−</button><span>${q}</span><button data-sp="${it.id}" aria-label="Mais um">+</button></div>`:`<button class="add" data-sp="${it.id}" aria-label="Adicionar ${esc(it.n)}">+</button>`; };
 const preco1=it=>it.p.length>1?`<span class="chipz">${it.p.map(([l,v])=>`<i>${esc(l.split(" · ")[0])} <b>${R(v)}</b></i>`).join("")}</span>`:`<span class="pr">${R(it.p[0][1])}</span>`;
-const linha=it=>`<div class="it${it.off?" off":""}" ${it.off?"":`data-open="${it.id}"`}><div class="tx"><b>${esc(it.n)}</b>${it.d?`<small>${esc(it.d)}</small>`:""}${it.off?`<span class="pr">Esgotado hoje</span>`:preco1(it)}</div>${it.off?"":ctrl(it)}</div>`;
+const linha=it=>`<div class="it${it.off?" off":""}" ${it.off?"":`data-open="${it.id}"`}>${it.foto?`<img class="fz" src="${it.foto}" alt="" loading="lazy">`:""}<div class="tx"><b>${esc(it.n)}</b>${it.d?`<small>${esc(it.d)}</small>`:""}${it.off?`<span class="pr">Esgotado hoje</span>`:preco1(it)}</div>${it.off?"":ctrl(it)}</div>`;
 function secPizza(it){ const off=n=>!!OFF[pzKey(n)];
   return `<div class="sizes rv">${it.p.map(([l,v],i)=>{ const [a,b,c]=l.split(" · "); return `<button class="sz" data-pzt="${i}"><b>${a}</b><small>${b} · ${c}</small><span>desde ${R(v)}</span></button>`; }).join("")}</div>
    <div class="pn rv">${PZ.map(([n,d,...v])=>`<div class="it${off(n)?" off":""}" ${off(n)?"":`data-pz="${esc(n)}"`}><div class="tx"><b>${esc(n)}</b><small>${esc(d)}</small>${off(n)?`<span class="pr">Esgotado hoje</span>`:`<span class="chipz">${v.map((x,i)=>`<i>${TAM[i]} <b>${R(x)}</b></i>`).join("")}</span>`}</div>${off(n)?"":`<button class="add" data-pz="${esc(n)}" aria-label="Pedir pizza de ${esc(n)}">+</button>`}</div>`).join("")}</div>`; }
@@ -525,12 +527,12 @@ function desenha(){ CART=CART.filter(l=>l.alt?!!ALT:ITENS.some(i=>i.id===l.id));
   const sub=CART.reduce((a,l)=>a+l.p*l.q,0), n=CART.reduce((a,l)=>a+l.q,0);
   $("#fab").classList.toggle("show",CART.length>0); $("#fN").textContent=n; $("#fT").textContent=R(sub); $("#fS").textContent=`${n} ${n===1?"item":"itens"}`;
   $("#lista").innerHTML=CART.map((l,i)=>`<div class="li"><div class="i"><b>${esc(l.n)}</b>${l.det.map(d=>`<small>${esc(d)}</small>`).join("")}<span class="v">${R(l.p*l.q)}</span></div><div class="stp"><button data-cq="${i}|-1" aria-label="Menos">−</button><span>${l.q}</span><button data-cq="${i}|1" aria-label="Mais">+</button></div></div>`).join("")||`<p class="hint" style="padding:16px">Seu pedido está vazio.</p>`;
-  $("#tot").textContent=R(sub); document.body.classList.toggle("temcart",CART.length>0);
+  $("#tot").textContent=R(sub); window.EDICOES&&EDICOES.mostraTaxa(sub,MOD); document.body.classList.toggle("temcart",CART.length>0);
   const b=$("#bSend"); if(!ENVIANDO){ b.disabled=ALT?!CART.length:(!ABERTO||!CART.length); b.lastElementChild.textContent=ALT?"Enviar alteração":ABERTO?"Enviar pedido":"🔒 Fechado no momento"; }
   if(!CART.length&&$("#mC").classList.contains("on")) fecha(); }
 function desenhaEnd(){ $$("[data-mod]").forEach(b=>b.classList.toggle("on",b.dataset.mod===MOD)); $("#bxEnt").classList.toggle("on",MOD==="entrega"); $("#bxRet").classList.toggle("on",MOD==="retirada");
   $("#bxMesa").classList.toggle("on",MOD==="mesa"); $("#bxTel").style.display=MOD==="mesa"?"none":""; $(".save").style.display=MOD==="mesa"?"none":"";
-  if(MOD==="mesa"&&MESA&&!$("#fMesa").value) $("#fMesa").value=MESA; }
+  if(MOD==="mesa"&&MESA&&!$("#fMesa").value) $("#fMesa").value=MESA; window.EDICOES&&EDICOES.mostraTaxa(undefined,MOD); }
 function desenhaPag(){ $("#pags").innerHTML=[["Pix","💠"],["Cartão de crédito","💳"],["Cartão de débito","💳"],["Dinheiro","💵"]].map(([n,i])=>`<button class="op${PAG===n?" on":""}" data-pag="${n}">${i} ${n}</button>`).join("");
   $("#pagX").innerHTML=PAG==="Dinheiro"?`<input class="in2" id="fTroco" style="margin-top:8px" inputmode="decimal" placeholder="Troco para quanto? (deixe vazio se não precisar)">`
    :PAG==="Pix"?(CONFIG.pix?`<div class="pix">💠 Chave Pix: <b>${esc(CONFIG.pix)}</b><br><button id="bPix">Copiar chave Pix</button><br>Depois de enviar o pedido, mande o comprovante no WhatsApp.</div>`:`<div class="pix">💠 Pague com Pix na entrega ou na retirada.</div>`):`<div class="note">💳 ${MOD==="entrega"?"Levamos a maquininha até você.":"Pague com cartão na hora."}</div>`; }
@@ -551,11 +553,11 @@ function coleta(){ const v=id=>$(id).value.trim(); const d={nome:v("#fNome"),tel
   else { const p=lsG("paiva_perfil")||{}; if(!p.nome&&p.save!==false) lsS("paiva_perfil",{...p,nome:d.nome,pag:PAG}); }
   d.troco=PAG==="Dinheiro"?($("#fTroco")?.value.trim()||""):""; return d; }
 async function enviar(){ if(ENVIANDO||!CART.length) return; const d=coleta(); if(!d) return;
-  const sub=CART.reduce((a,l)=>a+l.p*l.q,0), agora=Date.now();
+  const sub=CART.reduce((a,l)=>a+l.p*l.q,0), agora=Date.now(), TX=MOD==="entrega"&&window.EDICOES?EDICOES.taxa(d.bairro,sub):0;   /* taxa do bairro (painel › Bairros e taxas) */
   const ped={ loja:LOJA_ID, num:novoNumero(), dia:hojeISO(), criado:agora, status:"recebido", hist:{recebido:agora},
     cliente:{nome:d.nome, tel:MOD==="mesa"?"":d.tel}, modo:MOD==="retirada"?"balcao":MOD, mesa:MOD==="mesa"?d.mesa:"",
     end:MOD==="entrega"?{rua:d.rua, num:d.num, bairro:d.bairro, comp:d.comp, ref:d.ref, loc:LOC}:null,
-    itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.p})), subtotal:sub, taxa:0, total:sub, pag:PAG, troco:d.troco, obs:d.obs };
+    itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.p})), subtotal:sub, taxa:TX, total:Math.round((sub+TX)*100)/100, pag:PAG, troco:d.troco, obs:d.obs };
   const b=$("#bSend"); ENVIANDO=true; b.disabled=true; b.firstElementChild.className="sp"; b.firstElementChild.textContent=""; b.lastElementChild.textContent="Enviando…";
   try{ const id=await Promise.race([DB.criar(ped),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
     lsS("paiva_pedido",{id,num:ped.num}); CART=[]; lsS("paiva_cart2",CART); $("#fObs").value=""; ENVIANDO=false; fecha(); render(); desenha(); confete(); acompanhar(id,true); }
@@ -564,7 +566,7 @@ async function enviar(){ if(ENVIANDO||!CART.length) return; const d=coleta(); if
 function enviarZap(){ const d=coleta(); if(!d) return; const sub=CART.reduce((a,l)=>a+l.p*l.q,0);
   let m=`🍔 *PEDIDO — LANCHE PAIVA*\n\n👤 *${d.nome}*${d.tel?" · "+d.tel:""}\n\n*Itens:*\n`;
   CART.forEach(l=>{ m+=`• ${l.q}x ${l.n} — ${R(l.p*l.q)}${l.det.map(x=>"\n   "+x).join("")}\n`; });
-  m+=`\n*Total: ${R(sub)}*\n`;
+  { const TX=MOD==="entrega"&&window.EDICOES?EDICOES.taxa(d.bairro,sub):0; if(TX) m+=`\n🛵 Taxa de entrega: ${R(TX)}`; m+=`\n*Total: ${R(sub+TX)}*\n`; }
   m+=MOD==="entrega"?`\n📍 *Entrega:*\n${d.rua}, nº ${d.num} — ${d.bairro}${d.comp?"\nComplemento: "+d.comp:""}${d.ref?"\nReferência: "+d.ref:""}${LOC?"\n🗺️ Localização: "+LOC:""}\n`:MOD==="mesa"?`\n🍽️ *Mesa ${d.mesa}*\n`:`\n🏃 *Vou retirar no local*\n`;
   m+=`\n💳 *Pagamento:* ${PAG}${PAG==="Dinheiro"?(d.troco?` (troco para R$ ${d.troco})`:" (sem troco)"):""}\n`; if(d.obs) m+=`\n📝 *Obs.:* ${d.obs}\n`;
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`,"_blank"); toast("Pedido aberto no WhatsApp ✔ é só enviar!"); }
@@ -586,7 +588,7 @@ function desenhaTrk(){ const p=TRK, bt=$("#trkBtn"); if(!p){ bt.classList.remove
    ${p.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at?"done":i===at?"cur":""}"><span class="b">${i<at?"✓":STATUS[k].i}</span><span class="tx"><b>${lab(k)}</b><small>${p.hist&&p.hist[k]?hm(p.hist[k]):i===at+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
    ${!fim?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Pode deixar aberta.</div>`:""}${altHtml(p)}
    <div class="trkr"><b>Resumo${p.modo==="mesa"?` · Mesa ${esc(p.mesa)}`:""}</b>${p.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<br><small style="margin:0">${i.det.map(esc).join(" · ")}</small>`:""}</span><span>${R(i.p*i.q)}</span></div>`).join("")}
-    <div class="t"><span>Total</span><span>${R(p.total)}</span></div><small>💳 ${esc(p.pag)}${p.end?` · 🛵 ${esc(p.end.bairro)}`:p.modo==="mesa"?" · 🍽️ Mesa":" · 🏃 Retirada"}</small></div>
+    ${p.taxa?`<div><span>🛵 Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}<div class="t"><span>Total</span><span>${R(p.total)}</span></div><small>💳 ${esc(p.pag)}${p.end?` · 🛵 ${esc(p.end.bairro)}`:p.modo==="mesa"?" · 🍽️ Mesa":" · 🏃 Retirada"}</small></div>
    ${CONFIG.whatsapp?`<a class="trkz" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Sobre o meu pedido #${p.num} (${p.cliente.nome}).`)}">💬 Falar com o Paiva no WhatsApp</a>`:""}
    ${fim?`<button class="trkz alt" id="trkFim">Fazer um novo pedido</button>`:""}`; }
 
@@ -657,6 +659,7 @@ document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-cl
     navigator.geolocation.getCurrentPosition(p=>{ LOC=`https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`; t.textContent="✅ Localização adicionada"; t.classList.add("ok"); },()=>{ t.textContent="📍 Não foi possível — tente de novo"; },{enableHighAccuracy:true,timeout:12000}); }
 });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") fecha(); });
+window.EDICOES&&EDICOES.liga({ITENS,PZ,AD,SECOES,refaz:()=>{ render(); desenha(); }});   /* edições do dono (painel › Editar cardápio) */
 render(); status();
 try{ new IntersectionObserver(([e])=>document.body.classList.toggle("longe",!e.isIntersecting)).observe($(".hero")); }catch(e){}
 DB.ouvirLoja(o=>{ const f=o.aberto===false; if(f!==FECHADO){ const era=FECHADO; FECHADO=f; status(); if(era&&!f) toast("🟢 Abrimos! Já pode enviar o seu pedido"); } });
