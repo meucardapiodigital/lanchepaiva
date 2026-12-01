@@ -9,7 +9,8 @@
 (function () {
 "use strict";
 const ID = LOJA_ID, ON = DB.modo === "online", DEMO = DB.modo === "demo";
-const FS = ON ? firebase.firestore() : null, LJ = ON ? FS.collection("lojas").doc(ID) : null;
+/* o painel usa uma conexão própria (window.FBAPP, login separado por loja); o cardápio usa a padrão */
+const FS = ON ? (window.FBAPP || firebase.app()).firestore() : null, LJ = ON ? FS.collection("lojas").doc(ID) : null;
 const lsG = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const clone = o => JSON.parse(JSON.stringify(o || {}));
