@@ -578,7 +578,7 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
   <div class="cpgr"><small id="cPagos"></small><button id="cPago">✅ Registrar pagamento</button></div>
   <div id="cHist"></div></div></div>
 <div id="mEd" class="mdl"><div class="bx"><div class="mh"><h3>✏️ Editar pedido · #<span id="eNumP"></span></h3><button class="xx" data-fecha="mEd" aria-label="Fechar">✕</button></div>
-  <p class="mp">Mude a quantidade, tire ou adicione itens. Ao salvar, o pedido muda no painel e o cliente já vê a alteração no cardápio.</p>
+  <p class="mp">Mude a quantidade, tire ou adicione itens, em qualquer etapa (até depois de finalizado, na hora do fechamento). Ao salvar, o pedido e o total mudam no painel.</p><p class="mp" id="edAviso" style="color:var(--y2);font-weight:700"></p>
   <div id="edLista"></div>
   <div class="edadd"><input id="edBusca" placeholder="🔎 Adicionar item: digite o nome (ex.: x-bacon, refri, combo)" autocomplete="off"><div id="edRes"></div>
     <details class="edav"><summary>➕ Item avulso (nome e preço)</summary><div class="edavf"><input id="edAvN" placeholder="Nome do item"><input id="edAvP" inputmode="decimal" placeholder="Preço"><button id="edAvB">Adicionar</button></div></details></div>
@@ -711,7 +711,15 @@ if(DB.modo==="demo"){ $("#demoInfo").style.display=""; } else { $("#demoInfo").s
 
 /* ---------- som de alerta ---------- */
 let AC=null, alarme=null;
-function ac(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){} return AC; }
+/* só cria o áudio dentro de um toque/clique (iPhone/iPad e Chrome bloqueiam o som criado sem toque e ele nunca mais destrava) */
+function ac(gesto){ try{ const K=window.AudioContext||window.webkitAudioContext; if(!K) return null;
+    if(AC&&gesto&&AC.state!=="running"&&AC.state!=="suspended"){ try{ AC.close(); }catch(e){} AC=null; }
+    if(!AC&&gesto) AC=new K();
+    if(AC&&AC.state!=="running"){ const r=AC.resume(); r&&r.then&&r.then(()=>{ if(AC&&AC.state==="running") somOk(); }).catch(()=>{}); }
+  }catch(e){} return AC; }
+/* toca um áudio mudo: no iPhone/iPad isso libera o som da página */
+function destrava(){ try{ const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="); a.muted=true; const r=a.play(); r&&r.catch&&r.catch(()=>{}); }catch(e){} }
+function somOk(){ $("#toque").classList.remove("on"); $("#somBar").style.display="none"; }
 function toque(){ const a=ac(); if(!a||!SOM) return; const t=a.currentTime;
   [[988,0],[1319,.16],[988,.42],[1319,.58]].forEach(([f,d])=>{ const o=a.createOscillator(),g=a.createGain(); o.type="triangle"; o.frequency.value=f; o.connect(g); g.connect(a.destination);
     g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(.5,t+d+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d+.3); o.start(t+d); o.stop(t+d+.32); }); }
@@ -719,14 +727,16 @@ function alarmeChk(){ const novos=PED.filter(p=>p.status==="recebido"||altPend(p
   if(novos) try{ navigator.vibrate&&navigator.vibrate([400,200,400]); }catch(e){}
   document.title=(novos?`(${novos}) 🔔 NOVO PEDIDO · `:"")+"Painel · Lanche Paiva";
   if(novos&&!alarme){ toque(); alarme=setInterval(()=>{ toque(); try{ navigator.vibrate&&navigator.vibrate([400,200,400]); }catch(e){} },2200); } if(!novos&&alarme){ clearInterval(alarme); alarme=null; }
-  $("#somBar").style.display="none"; $("#toque").classList.toggle("on",somPreso()); $("#toque").classList.toggle("urg",!!novos); }
-let TOCOU=false; const somPreso=()=>AC?AC.state!=="running":!TOCOU;
+  /* a tela cheia do sininho só aparece antes do 1º toque; depois disso, se o som ainda estiver bloqueado, aparece só a faixa de aviso (não trava o painel) */
+  const preso=somPreso(); $("#toque").classList.toggle("on",SOM&&preso&&!TOCOU); $("#toque").classList.toggle("urg",!!novos);
+  $("#somBar").style.display=SOM&&preso&&TOCOU?"flex":"none"; }
+let TOCOU=false; const somPreso=()=>!AC||AC.state!=="running";
 
 /* ---------- login ---------- */
-async function entrar(){ ac(); $("#lerr").textContent=""; try{ await DB.entrar($("#lEmail").value.trim(),$("#lSenha").value); iniciar(); }
+async function entrar(){ TOCOU=true; ac(true); destrava(); $("#lerr").textContent=""; try{ await DB.entrar($("#lEmail").value.trim(),$("#lSenha").value); iniciar(); }
   catch(e){ $("#lerr").textContent=DB.modo==="demo"?"Senha incorreta. No modo demonstração a senha é 1234.":"E-mail ou senha incorretos."; } }
 $("#bEntrar").onclick=entrar; $("#lSenha").onkeydown=e=>{ if(e.key==="Enter") entrar(); };
-function iniciar(){ $("#login").style.display="none"; $("#app").style.display="block"; acorda(); $("#toque").classList.toggle("on",somPreso());
+function iniciar(){ $("#login").style.display="none"; $("#app").style.display="block"; acorda(); $("#toque").classList.toggle("on",SOM&&somPreso()&&!TOCOU);
   $("#modoP").className="pill "+(DB.modo==="demo"?"demo":"on"); $("#modoP").textContent=DB.modo==="demo"?"🧪 Demonstração":"🟢 Online";
   $("#bTeste").style.display=DB.modo==="demo"?"":"none";
   if("Notification" in window&&Notification.permission==="default") try{Notification.requestPermission()}catch(e){}
@@ -741,10 +751,13 @@ async function semPermissao(){ const em=(firebase.auth&&FBAPP.auth().currentUser
   $("#lerr").textContent=`A conta ${em} não tem acesso ao painel do ${NOME_LOJA}. Entre com paivalanche@gmail.com.`; }
 setTimeout(()=>DB.logado(ok=>{ if(ok) iniciar(); }),0); /* depois de todo o script carregar */
 $("#bSair").onclick=async()=>{ await DB.sair(); location.reload(); };
-$("#bSom").onclick=()=>{ SOM=!SOM; ac(); $("#bSom").textContent=SOM?"🔔 Som ligado":"🔕 Som desligado"; if(SOM) toque(); };
-$("#bAtiva").onclick=()=>{ ac(); toque(); alarmeChk(); };
+$("#bSom").onclick=()=>{ SOM=!SOM; TOCOU=true; ac(true); destrava(); $("#bSom").textContent=SOM?"🔔 Som ligado":"🔕 Som desligado"; if(SOM) toque(); alarmeChk(); };
+$("#bAtiva").onclick=()=>{ TOCOU=true; ac(true); destrava(); toque(); setTimeout(alarmeChk,600); };
 /* tela de "toque para ativar o som" (o navegador só libera o som depois de um toque) */
-$("#toque").onclick=()=>{ TOCOU=true; ac(); toque(); acorda(); $("#toque").classList.remove("on"); setTimeout(alarmeChk,400); };
+function liberaSom(){ TOCOU=true; ac(true); destrava(); toque(); acorda(); $("#toque").classList.remove("on"); setTimeout(alarmeChk,600); }
+$("#toque").onclick=liberaSom;
+/* qualquer toque/clique no painel também libera o som (não precisa acertar o sininho) */
+["pointerdown","keydown","touchend"].forEach(ev=>document.addEventListener(ev,()=>{ if($("#app").style.display==="block"&&somPreso()) liberaSom(); },true));
 /* mantém a tela do celular/tablet acesa enquanto o painel está aberto */
 let WL=null; async function acorda(){ try{ if("wakeLock" in navigator&&!WL){ WL=await navigator.wakeLock.request("screen"); WL.addEventListener("release",()=>{ WL=null; }); } }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ acorda(); alarmeChk(); } });
@@ -764,12 +777,12 @@ function card(p){ const nx=p.status==="pronto"&&p.modo!=="entrega"?[["entregue",
     ${p.end?`<div class="ad">📍 ${esc(p.end.rua)}${p.end.num?", nº "+esc(p.end.num):""} — <b>${esc(p.end.bairro)}</b>${p.end.comp?" · "+esc(p.end.comp):""}${p.end.ref?"<br>Ref.: "+esc(p.end.ref):""}${p.end.loc?`<br><a target="_blank" href="${esc(p.end.loc)}">🗺️ Ver localização no mapa</a>`:""}</div>`:""}
     ${p.entregador?`<div class="mt">🛵 Motoboy: <b>${esc(p.entregador)}</b>${p.hist&&p.hist.enviado?" · enviado às "+hm(p.hist.enviado):""}</div>`:""}<div class="tt"><span>Total</span><span>${R(p.total)}</span></div>
     <div class="pg">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}`:""}${p.taxa?` · entrega ${R(p.taxa)}`:""}</div></div>
-   <div class="ac">${nx.map(([s,t,c])=>`<button class="go ${c}" data-st="${s}" data-id="${p.id}">${t}</button>`).join("")}<button class="sm z" data-zap="${p.id}" title="Enviar para o WhatsApp do entregador">💬</button>${["recebido","preparo"].includes(p.status)?`<button class="sm" data-ed="${p.id}" title="Editar pedido">✏️</button>`:""}<button class="sm" data-calc="${p.id}" title="Dividir conta">🧮</button><button class="sm" data-pr="${p.id}" title="Imprimir">🖨️</button>${p.status==="recebido"?`<button class="sm x" data-st="cancelado" data-id="${p.id}" title="Cancelar">✕</button>`:`<span></span>`}</div></div>`; }
+   <div class="ac">${nx.map(([s,t,c])=>`<button class="go ${c}" data-st="${s}" data-id="${p.id}">${t}</button>`).join("")}<button class="sm z" data-zap="${p.id}" title="Enviar para o WhatsApp do entregador">💬</button><button class="sm" data-ed="${p.id}" title="Editar pedido (acrescentar ou tirar itens)">✏️</button><button class="sm" data-calc="${p.id}" title="Dividir conta">🧮</button><button class="sm" data-pr="${p.id}" title="Imprimir">🖨️</button>${p.status==="recebido"?`<button class="sm x" data-st="cancelado" data-id="${p.id}" title="Cancelar">✕</button>`:`<span></span>`}</div></div>`; }
 function desenha(){ const CV=colsV(); if(!CV.some(c=>c[0]===ABA)) ABA=CV[0][0]; const atT=PED.filter(p=>COLS.some(c=>c[0]===p.status)), at=atT.filter(p=>CV.some(c=>c[0]===p.status)&&noCanal(p)), fin=PED.filter(p=>(p.status==="entregue"||p.status==="cancelado")&&noCanal(p)), ok=PED.filter(p=>p.status!=="cancelado");
   $("#cols").style.setProperty("--nc",CV.length); $("#cols").innerHTML=CV.map(([k,t])=>{ const l=at.filter(p=>p.status===k); return `<div class="col c-${k}${ABA===k?" on":""}"><h2>${t}<span class="n">${l.length}</span></h2>${l.map(card).join("")||`<div class="vazio">Nenhum pedido aqui</div>`}</div>`; }).join("");
   $("#tabs").innerHTML=CV.map(([k,t])=>`<button class="${ABA===k?"on":""}" data-aba="${k}">${t} (${at.filter(p=>p.status===k).length})</button>`).join("");
   $("#finS").textContent=`Finalizados hoje (${fin.length})`;
-  $("#fin").innerHTML=fin.slice().reverse().map(p=>`<div class="fl"><span>${p.status==="cancelado"?"❌":"✔"} #${esc(p.num)} · ${esc(p.cliente.nome)} · ${R(p.total)}</span><span>${hm(p.hist&&p.hist[p.status])}</span></div>`).join("")||`<div class="vazio">Nenhum ainda</div>`;
+  $("#fin").innerHTML=fin.slice().reverse().map(p=>`<div class="fl"><span>${p.status==="cancelado"?"❌":"✔"} #${esc(p.num)} · ${esc(p.cliente.nome)} · ${R(p.total)}</span><span>${hm(p.hist&&p.hist[p.status])}${p.status!=="cancelado"?` <button class="sm3" data-ed="${esc(p.id)}" title="Editar pedido">✏️</button>`:""} <button class="sm3" data-pr="${esc(p.id)}" title="Imprimir">🖨️</button></span></div>`).join("")||`<div class="vazio">Nenhum ainda</div>`;
   const fat=ok.reduce((a,p)=>a+p.total,0); $("#kQ").textContent=ok.length; $("#kV").textContent=R(fat); $("#kT").textContent=R(ok.length?fat/ok.length:0); $("#kA").textContent=atT.length;
   $("#dia").textContent=new Date().toLocaleDateString("pt-BR",{timeZone:"America/Manaus",weekday:"long",day:"2-digit",month:"long"}); window.posDesenha&&posDesenha(); }
 setInterval(()=>{ $("#clock").textContent=new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}); if(PED.length) desenha(); },20000);
@@ -889,7 +902,7 @@ aplicaTema();
 
 /* ---- pedidos de qualquer dia ---- */
 let HISTD=[], MOTOD=[];
-const achar=id=>PED.find(x=>x.id===id)||HISTD.find(x=>x.id===id)||MOTOD.find(x=>x.id===id);
+const achar=id=>PED.find(x=>x.id===id)||HISTD.find(x=>x.id===id)||MOTOD.find(x=>x.id===id)||ONTEM.find(x=>x.id===id);
 async function pedidosDoDia(dia){ return dia===hojeISO()?PED.slice():(await DB.listarDia(dia)).filter(p=>!p.alteracaoDe); }
 const TIPO=p=>p.modo==="entrega"?"🛵 ENTREGA":p.modo==="mesa"?"🍽️ MESA "+esc(p.mesa||""):"🏪 BALCÃO";
 const ETQ={alterado:"Alterado",recebido:"Recebido",preparo:"Em preparo",pronto:"Pronto",enviado:"Enviado ao motoboy",saiu:"Saiu p/ entrega",entregue:"Finalizado",cancelado:"Cancelado",impresso:"Impresso"};
@@ -996,6 +1009,7 @@ async function resolveAlt(id,ok){ const a=ALTS.find(x=>x.id===id); if(!a) return
 let ED=null;
 const TAMS={"Pizzas":["Média","Grande","Família"],"Batata Frita":["100 g","300 g","500 g"],"Sucos":["500 ml","1 litro"],"Vitaminas":["500 ml","1 litro"],"Salada de Frutas":["300 ml","500 ml"]};
 function abreEd(p){ if(!p) return; ED={p,itens:p.itens.map(i=>({n:i.n,det:(i.det||[]).slice(),q:i.q,p:i.p}))}; $("#eNumP").textContent=p.num;
+  $("#edAviso").textContent=["pronto","saiu","entregue"].includes(p.status)?`ℹ️ Este pedido já está ${p.status==="entregue"?"finalizado":STATUS[p.status].t.toLowerCase()}. A alteração vale para o fechamento e o faturamento; ele continua na mesma etapa.`:"";
   $("#edBusca").value=""; $("#edAvN").value=""; $("#edAvP").value=""; desenhaEd(); $("#mEd").classList.add("on"); }
 function desenhaEd(){ const e=ED, sub=e.itens.reduce((a,i)=>a+i.p*i.q,0), tot=sub+(+e.p.taxa||0);
   $("#edLista").innerHTML=e.itens.map((i,k)=>`<div class="edi"><span class="cn"><b>${esc(i.n)}</b>${(i.det||[]).length?`<small>${esc(i.det.join(" · "))}</small>`:""}<small>${R(i.p)} cada</small></span><span class="cst"><button data-eq="${k}|-1" aria-label="Menos um">−</button><b>${i.q}</b><button data-eq="${k}|1" aria-label="Mais um">+</button></span><span class="cv">${R(i.p*i.q)}</span><button class="mmDel" data-edel="${k}" title="Tirar item" aria-label="Tirar ${esc(i.n)}">🗑️</button></div>`).join("")||`<div class="vazio">O pedido ficou sem itens. Adicione abaixo.</div>`;
@@ -1011,6 +1025,7 @@ async function salvaEd(){ const e=ED, p=e.p, sub=Math.round(e.itens.reduce((a,i)
   const now=Date.now(), itens=e.itens.map(i=>({n:i.n,det:i.det||[],q:i.q,p:i.p})), b=$("#edSalva"); b.disabled=true;
   try{ await DB.atualizar(p.id,{itens,subtotal:sub,total,"hist.alterado":now,alteracoes:(p.alteracoes||0)+1,pagamentos:[]});
     Object.assign(p,{itens,subtotal:sub,total,alteracoes:(p.alteracoes||0)+1,pagamentos:[],hist:{...(p.hist||{}),alterado:now}}); fechaM("mEd"); ED=null; desenha();
+    try{ if(VIEW==="hist") desenhaHist(); if(VIEW==="moto") desenhaMoto(); if($("#mMesa").classList.contains("on")) desenhaMesaM(); desenhaMesas(); }catch(x){}
     toastS(`✏️ Pedido #${p.num} alterado · toque 🖨️ para imprimir a comanda nova`,3000); }
   catch(err){ alert(ERRO(err)); b.disabled=false; } }
 
@@ -1057,7 +1072,7 @@ function via(p){ const h=p.hist||{}, tl=Object.keys(ETQ).filter(k=>h[k]).map(k=>
   <div class="vi">${p.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<small>${esc(i.det.join(" · "))}</small>`:""}</span><span>${R(i.p*i.q)}</span></div>`).join("")}${p.taxa?`<div><span>Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}<div class="vt"><span>Total</span><span>${R(p.total)}</span></div></div>
   <div class="vc">💳 ${esc(p.pag)}${p.troco?` · troco para R$ ${esc(p.troco)}`:""}</div>${(p.pagamentos||[]).length?`<div class="vc">🧮 <b>Pago no balcão:</b> ${p.pagamentos.map(x=>`${R(x.v)} ${esc(x.fp)}${x.fp==="Dinheiro"&&x.troco?` (troco ${R(x.troco)})`:""}`).join(" · ")}</div>`:""}${p.obs?`<div class="vc">📝 ${esc(p.obs)}</div>`:""}
   ${tl?`<div class="vtl">${tl}</div>`:""}</div>
-  <div class="va"><button data-via="${p.id}">🖨️ Imprimir 2ª via</button><button data-calc="${p.id}">🧮 Dividir conta</button>${p.modo==="entrega"?`<button data-hz="${p.id}">💬 ${p.entregador?"Reenviar ao motoboy":"Enviar ao motoboy"}</button>`:""}</div></div>`; }
+  <div class="va">${p.status!=="cancelado"?`<button data-ed="${p.id}">✏️ Editar pedido</button>`:""}<button data-via="${p.id}">🖨️ Imprimir 2ª via</button><button data-calc="${p.id}">🧮 Dividir conta</button>${p.modo==="entrega"?`<button data-hz="${p.id}">💬 ${p.entregador?"Reenviar ao motoboy":"Enviar ao motoboy"}</button>`:""}</div></div>`; }
 async function carregaHist(){ const d=$("#hData").value||hojeISO(); $("#hData").value=d; $("#hData").max=hojeISO(); $("#hRes").textContent="Carregando…";
   try{ HISTD=await pedidosDoDia(d); }catch(e){ $("#hRes").textContent=ERRO(e); $("#hLista").innerHTML=""; return; } desenhaHist(); }
 function desenhaHist(){ const d=$("#hData").value, base=d===hojeISO()?PED:HISTD, q=nk($("#hBusca").value), md=$("#hModo").value;
@@ -1135,7 +1150,7 @@ function desenhaChips(){ const at=PED.filter(p=>p.status!=="entregue"&&p.status!
   $$("[data-vm]").forEach(b=>b.classList.toggle("on",b.dataset.vm===VMODO)); document.body.classList.toggle("vLista",VMODO==="lista"); }
 function desenhaLista(){ if(VMODO!=="lista") return; const l=PED.filter(noCanal).slice().sort((a,b)=>b.criado-a.criado);
   $("#lista").innerHTML=`<table class="tbl"><thead><tr><th>Pedido</th><th>Canal</th><th>Cliente</th><th>Status</th><th>Tempo</th><th class="r">Total</th><th></th></tr></thead><tbody>${l.map(p=>{ const c=canalDe(p), s=ST_LB[p.status]||[p.status,""], m=min(p), fim=p.status==="entregue"||p.status==="cancelado";
-    return `<tr data-ir="${esc(p.id)}" class="${p.status==="recebido"?"rnv":""}"><td><b>#${esc(p.num)}</b></td><td><span class="cnl c-${c}"><i>${CN_LB[c][0]}</i>${CN_LB[c][1]}${c==="mesa"&&p.mesa?" "+esc(p.mesa):""}</span></td><td>${esc(p.cliente.nome)}</td><td><span class="stb ${s[1]}">${s[0]}</span></td><td>${fim?hm(p.criado):m<1?"agora":m+" min"}</td><td class="r"><b>${R(p.total)}</b></td><td class="r"><button class="sm3" data-pr="${esc(p.id)}" title="Imprimir">🖨️</button></td></tr>`; }).join("")||`<tr><td colspan="7" class="vazio">Nenhum pedido hoje${CANAL!=="todos"?" neste canal":""}</td></tr>`}</tbody></table>`; }
+    return `<tr data-ir="${esc(p.id)}" class="${p.status==="recebido"?"rnv":""}"><td><b>#${esc(p.num)}</b></td><td><span class="cnl c-${c}"><i>${CN_LB[c][0]}</i>${CN_LB[c][1]}${c==="mesa"&&p.mesa?" "+esc(p.mesa):""}</span></td><td>${esc(p.cliente.nome)}</td><td><span class="stb ${s[1]}">${s[0]}</span></td><td>${fim?hm(p.criado):m<1?"agora":m+" min"}</td><td class="r"><b>${R(p.total)}</b></td><td class="r">${p.status!=="cancelado"?`<button class="sm3" data-ed="${esc(p.id)}" title="Editar pedido">✏️</button> `:""}<button class="sm3" data-pr="${esc(p.id)}" title="Imprimir">🖨️</button></td></tr>`; }).join("")||`<tr><td colspan="7" class="vazio">Nenhum pedido hoje${CANAL!=="todos"?" neste canal":""}</td></tr>`}</tbody></table>`; }
 function abreDaLista(id){ const p=PED.find(x=>x.id===id); if(!p) return;
   if(p.status==="entregue"||p.status==="cancelado"){ mostra("hist"); return; }
   VMODO="quadro"; try{ localStorage.setItem("painel_vmodo",VMODO); }catch(e){} ABA=p.status; desenha();
@@ -1167,7 +1182,7 @@ function desenhaMesaM(){ const k=MESA_AB, ps=(mapaMesas().get(k)||[]).slice().so
     $("#mmCorpo").innerHTML=`<div class="mst liv">🟢 Mesa disponível</div><p class="mp">Quando o cliente fizer o pedido pelo QR Code desta mesa, ela fica vermelha aqui na hora.</p><div class="mqr"><small>Link do QR Code da mesa ${esc(k)}</small><input readonly value="${esc(url)}" onclick="this.select()"><button id="mmCopia" data-url="${esc(url)}">📋 Copiar link</button></div>`; return; }
   const tot=ps.reduce((a,p)=>a+(+p.total||0),0), pago=ps.reduce((a,p)=>a+pagoDe(p),0);
   $("#mmCorpo").innerHTML=`<div class="mst ocu">🔴 Ocupada desde ${hm(ps[0].criado)} · ${dur(Math.floor((Date.now()-ps[0].criado)/60000))}</div>`
-    +ps.map(p=>{ const s=ST_LB[p.status]||[p.status,""]; return `<div class="mpd"><div class="mph"><b>#${esc(p.num)}</b><span class="stb ${s[1]}">${s[0]}</span><span>${hm(p.criado)}</span><span class="sp"></span><b>${R(p.total)}</b></div><div class="mpi">${p.itens.map(i=>`${i.q}x ${esc(i.n)}`).join(" · ")}</div>${p.cliente&&p.cliente.nome?`<small>👤 ${esc(p.cliente.nome)} · 💳 ${esc(p.pag||"")}</small>`:""}<div class="mpa"><button data-mcalc="${esc(p.id)}">🧮 Dividir / receber</button><button data-mpr="${esc(p.id)}">🖨️ Comanda</button></div></div>`; }).join("")
+    +ps.map(p=>{ const s=ST_LB[p.status]||[p.status,""]; return `<div class="mpd"><div class="mph"><b>#${esc(p.num)}</b><span class="stb ${s[1]}">${s[0]}</span><span>${hm(p.criado)}</span><span class="sp"></span><b>${R(p.total)}</b></div><div class="mpi">${p.itens.map(i=>`${i.q}x ${esc(i.n)}`).join(" · ")}</div>${p.cliente&&p.cliente.nome?`<small>👤 ${esc(p.cliente.nome)} · 💳 ${esc(p.pag||"")}</small>`:""}<div class="mpa">${p.status!=="cancelado"?`<button data-ed="${esc(p.id)}">✏️ Editar</button>`:""}<button data-mcalc="${esc(p.id)}">🧮 Dividir / receber</button><button data-mpr="${esc(p.id)}">🖨️ Comanda</button></div></div>`; }).join("")
     +`<div class="mtt"><span>Total da mesa</span><b>${R(tot)}</b></div>${pago>0.004?`<div class="mpg">Já registrado no 🧮: ${R(pago)} · falta ${R(Math.max(0,tot-pago))}</div>`:""}`
     +`<div class="mbt"><button class="mb1" id="mmConta">🖨️ Imprimir conta da mesa</button><button class="mb2" id="mmLib">✅ Pagamento concluído · liberar mesa</button></div>`; }
 async function liberaMesa(k){ const ps=mapaMesas().get(k)||[], b=$("#mmLib"); if(!ps.length) return; const t=Date.now(); if(b) b.disabled=true;
