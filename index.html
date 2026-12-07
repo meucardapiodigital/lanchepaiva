@@ -539,7 +539,14 @@ function desenhaPag(){ $("#pags").innerHTML=[["Pix","💠"],["Cartão de crédit
 function abre(s){ $(s).classList.add("on"); document.body.style.overflow="hidden"; }
 function abreC(){ const p=lsG("paiva_perfil")||{}; const v=(id,x)=>$(id).value=x||"";
   v("#fNome",p.nome); v("#fTel",p.tel); v("#fRua",p.rua); v("#fNum",p.num); v("#fBairro",p.bairro); v("#fComp",p.comp); v("#fRef",p.ref);
-  MOD=MESA?"mesa":(p.mod&&p.mod!=="mesa"?p.mod:"entrega"); PAG=p.pag||"Pix"; $("#bZap").style.display="none"; $("#fSave").checked=p.save!==false; desenhaEnd(); desenhaPag(); desenha(); $("#err").style.display="none"; abre("#mC"); }
+  MOD=MESA?"mesa":(p.mod&&p.mod!=="mesa"?p.mod:"entrega"); PAG=p.pag||"Pix";
+  /* o que o cliente já digitou neste pedido continua lá, mesmo saindo do carrinho para escolher mais coisas */
+  const r=lsG(RK); if(r&&Date.now()-(r.t||0)<12*36e5){ RCAMPOS.forEach(id=>{ const e=document.getElementById(id); if(id!=="fTroco"&&e&&r[id]!=null) e.value=r[id]; }); if(!MESA&&r.mod&&r.mod!=="mesa") MOD=r.mod; if(r.pag) PAG=r.pag; if(r.save!=null) p.save=r.save; }
+  $("#bZap").style.display="none"; $("#fSave").checked=p.save!==false; desenhaEnd(); desenhaPag(); if(r&&r.fTroco&&$("#fTroco")) $("#fTroco").value=r.fTroco; desenha(); $("#err").style.display="none"; abre("#mC"); }
+const RK="paiva_rascunho", RCAMPOS=["fNome","fTel","fMesa","fRua","fNum","fBairro","fComp","fRef","fObs","fTroco"];
+function salvaRasc(){ const r={t:Date.now(),mod:MOD,pag:PAG,save:$("#fSave").checked}; RCAMPOS.forEach(id=>{ const e=document.getElementById(id); if(e) r[id]=e.value; }); lsS(RK,r); }
+function limpaRasc(){ try{ localStorage.removeItem(RK); }catch(e){} }
+["input","change"].forEach(ev=>$("#mC").addEventListener(ev,salvaRasc)); $("#mC").addEventListener("click",()=>setTimeout(salvaRasc,0));
 function fecha(){ $$(".ov").forEach(o=>o.classList.remove("on")); document.body.style.overflow=""; }
 function coleta(){ const v=id=>$(id).value.trim(); const d={nome:v("#fNome"),tel:v("#fTel"),mesa:v("#fMesa"),rua:v("#fRua"),num:v("#fNum"),bairro:v("#fBairro"),comp:v("#fComp"),ref:v("#fRef"),obs:v("#fObs")};
   const er=$("#err"), falta=[]; let foco=null; const f=(ok,nm,id)=>{ if(!ok){ falta.push(nm); foco=foco||id; } };
@@ -560,7 +567,7 @@ async function enviar(){ if(ENVIANDO||!CART.length) return; const d=coleta(); if
     itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.p})), subtotal:sub, taxa:TX, total:Math.round((sub+TX)*100)/100, pag:PAG, troco:d.troco, obs:d.obs };
   const b=$("#bSend"); ENVIANDO=true; b.disabled=true; b.firstElementChild.className="sp"; b.firstElementChild.textContent=""; b.lastElementChild.textContent="Enviando…";
   try{ const id=await Promise.race([DB.criar(ped),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
-    lsS("paiva_pedido",{id,num:ped.num}); CART=[]; lsS("paiva_cart2",CART); $("#fObs").value=""; ENVIANDO=false; fecha(); render(); desenha(); confete(); acompanhar(id,true); }
+    lsS("paiva_pedido",{id,num:ped.num}); CART=[]; lsS("paiva_cart2",CART); $("#fObs").value=""; limpaRasc(); ENVIANDO=false; fecha(); render(); desenha(); confete(); acompanhar(id,true); }
   catch(e){ ENVIANDO=false; const er=$("#err"); er.textContent=CONFIG.whatsapp?"Não foi possível enviar agora (sem internet?). Tente de novo ou envie pelo WhatsApp.":"Não foi possível enviar agora (sem internet?). Tente de novo em instantes."; er.style.display="block"; $("#bZap").style.display=CONFIG.whatsapp?"block":"none"; }
   finally{ b.firstElementChild.className="ic"; b.firstElementChild.textContent="✓"; desenha(); } }
 function enviarZap(){ const d=coleta(); if(!d) return; const sub=CART.reduce((a,l)=>a+l.p*l.q,0);
