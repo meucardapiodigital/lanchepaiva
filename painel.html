@@ -702,9 +702,9 @@ $$(".lgi").forEach((e,i)=>{ e.className="lgi lgimg"+(i===0?" pop":""); e.innerHT
 const COLS=[["recebido","🔔 Novos"],["preparo","👨‍🍳 Em preparo"],["pronto","✅ Prontos"],["saiu","🛵 Saiu p/ entrega"]];
 let PED=[], ALTS=[], OFF=null, SOM=true, ABA="recebido";
 /* ---------- impressão automática (comanda direto na cozinha) ---------- */
-let AUTO=false; try{ AUTO=localStorage.getItem("painel_autoprint")==="1"; }catch(e){}
-const IMPRESSOS=new Set(), FILA=[]; let imprimindo=false, PRIMEIRA=true;
-function desenhaAuto(){ const b=$("#bAuto"); b.textContent=AUTO?"🖨️ Impressão automática: ligada":"🖨️ Impressão automática: desligada"; b.classList.toggle("on",AUTO); }
+let AUTO=true; try{ AUTO=localStorage.getItem("painel_autoprint")!=="0"; }catch(e){} /* imprime a comanda quando o pedido é aceito */
+const IMPRESSOS=new Set(), IMP_ACEITO=new Set(), FILA=[]; let imprimindo=false, PRIMEIRA=true;
+function desenhaAuto(){ const b=$("#bAuto"); b.textContent=AUTO?"🖨️ Imprimir ao aceitar: ligado":"🖨️ Imprimir ao aceitar: desligado"; b.classList.toggle("on",AUTO); }
 function filaImprime(p){ if(IMPRESSOS.has(p.id)) return; IMPRESSOS.add(p.id); FILA.push(p); if(!imprimindo) proxImp(); }
 function proxImp(){ const p=FILA.shift(); if(!p){ imprimindo=false; return; } imprimindo=true; setTimeout(()=>{ imprimir(p); setTimeout(proxImp,800); },400); }
 if(DB.modo==="demo"){ $("#demoInfo").style.display=""; } else { $("#demoInfo").style.display="none"; }
@@ -742,7 +742,7 @@ function iniciar(){ $("#login").style.display="none"; $("#app").style.display="b
   if("Notification" in window&&Notification.permission==="default") try{Notification.requestPermission()}catch(e){}
   ligaOff(); ligaLoja();
   OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)); PED=lista.sort((a,b)=>a.criado-b.criado);
-    if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } else if(AUTO){ lista.filter(p=>p.status==="recebido"&&!IMPRESSOS.has(p.id)).forEach(filaImprime); }
+    if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } /* não imprime quando o pedido chega: só ao aceitar */
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     desenha(); alarmeChk(); }, ()=>semPermissao()); }
 const ERRO=e=>e&&e.code==="permission-denied"?"Esta conta não tem permissão no painel do "+NOME_LOJA+". Saia e entre com o e-mail da loja.":"Não foi possível concluir. Verifique a internet e tente de novo.";
@@ -868,7 +868,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
   if(d.pr){ const p=PED.find(x=>x.id===d.pr); p&&imprimir(p); return; }
   if(d.zap){ const p=PED.find(x=>x.id===d.zap); p&&enviaZap(p); return; }
   if(d.st){ if(d.st==="cancelado"&&!confirm("Cancelar este pedido? O cliente verá o pedido como cancelado.")) return;
-    b.disabled=true; try{ await DB.status(d.id,d.st); if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p&&!p._imp){ p._imp=1; } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
+    b.disabled=true; try{ await DB.status(d.id,d.st); if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p&&AUTO&&!IMP_ACEITO.has(p.id)){ IMP_ACEITO.add(p.id); imprimir({...p,status:"preparo"}); } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
   if(b.id==="bTeste"){ const n=["Ana","Bruno","Carla","Diego"][Math.floor(Math.random()*4)], t=Date.now();
     await DB.criar({loja:LOJA_ID,num:novoNumero(),dia:hojeISO(),criado:t,status:"recebido",hist:{recebido:t},cliente:{nome:n+" (teste)",tel:"(92) 99999-0000"},modo:"entrega",
       end:{"rua": "Av. Beira Rio", "num": "137", "bairro": "Coroado", "comp": "", "ref": "", "loc": ""},itens:[{"n": "X-Salada", "det": ["Adicionais: Bacon"], "q": 2, "p": 21}, {"n": "Pizza Grande", "det": ["Sabores: Calabresa e Mista"], "q": 1, "p": 60}, {"n": "Refrigerante 1 litro", "det": [], "q": 1, "p": 8}],
@@ -1233,11 +1233,29 @@ async function spPorta(pedir){ if(!navigator.serial) throw new Error("Este naveg
   try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } SP=p; desenhaImp(); return p; }
 async function spEnvia(bytes){ const p=await spPorta(false), w=p.writable.getWriter(); try{ await w.write(bytes); } finally{ w.releaseLock(); } }
 async function enviaESC(ops){ const b=opsESC(ops); if(IMP.con==="bt") return btEnvia(b); try{ await spEnvia(b); }catch(e){ if(/sem-impressora/.test(e.message)) throw e; try{ await SP.close(); }catch(x){} SP=null; await spEnvia(b); } }
-function bobina(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=msg||`Imprimindo na bobina ${IMP.larg} mm`; $("#bobS").textContent=err?"Toque em Conectar para imprimir o que ficou na fila":`${rot||""} · ${CON_NM[IMP.con]}`;
+/* sem aviso na tela ao imprimir; se der erro, só o botão "Impressora" do menu fica avisando */
+function bobina(rot,msg,err){ if(!err) return; const bi=$("#bImp"); bi.textContent="⚠️ "+String(msg||"Impressora").replace(/^⚠️\s*/,"")+" · toque aqui"; bi.style.color="#fca5a5"; }
+function bobinaAntiga(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=msg||`Imprimindo na bobina ${IMP.larg} mm`; $("#bobS").textContent=err?"Toque em Conectar para imprimir o que ficou na fila":`${rot||""} · ${CON_NM[IMP.con]}`;
   b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
 async function imprimeOps(ops,rot){ bobina(rot);
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
-  $("#rc").innerHTML=opsHTML(ops); await new Promise(r=>setTimeout(r,60)); window.print(); }
+  FILA_CABO=FILA_CABO.then(()=>imprimeHTML(opsHTML(ops))).catch(()=>{}); return FILA_CABO; }
+/* cabo USB: a comanda vai num quadro invisível só com ela, com a página do tamanho exato da bobina (antes saía em branco) */
+let FILA_CABO=Promise.resolve();
+function imprimeHTML(html){ return new Promise(fim=>{ const W=IMP.larg==58?58:80, CW=IMP.larg==58?48:72, fs=IMP.larg==58?12:13;
+  const f=document.createElement("iframe"); f.setAttribute("aria-hidden","true"); f.tabIndex=-1;
+  f.style.cssText=`position:fixed;left:0;bottom:0;width:${W}mm;height:20px;border:0;opacity:0;pointer-events:none;z-index:-1`;
+  document.body.appendChild(f); const w=f.contentWindow, d=w.document;
+  d.open(); d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Comanda</title><style>
+*{margin:0;padding:0;box-sizing:border-box}html,body{background:#fff;color:#000}
+body{width:${CW}mm;margin:0 auto;padding:1mm 0 6mm;font:700 ${fs}px/1.35 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.c{text-align:center}.b{font-weight:900}.g{font-size:1.45em}.d{padding-left:10px}
+hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1}.r span:last-child{white-space:nowrap}
+</style></head><body>${html}</body></html>`); d.close();
+  let feito=false; const acaba=()=>{ if(feito) return; feito=true; setTimeout(()=>{ f.remove(); fim(); },300); };
+  setTimeout(()=>{ try{ const h=Math.ceil(d.body.scrollHeight*25.4/96)+6, st=d.createElement("style"); st.textContent=`@page{size:${W}mm ${h}mm;margin:0}`; d.head.appendChild(st);
+      w.addEventListener("afterprint",acaba); requestAnimationFrame(()=>requestAnimationFrame(()=>{ try{ w.focus(); w.print(); }catch(e){} setTimeout(acaba,20000); })); }
+    catch(e){ acaba(); } },120); }); }
 async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textContent="Conectando…";
   try{ if(IMP.con==="bt"){ BT=null; await btConecta(true); } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
     const f=IMP_PEND.splice(0); for(const [o,r] of f) await imprimeOps(o,r); }
@@ -1253,7 +1271,7 @@ function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b
   else if(IMP.con==="bt"){ ok=!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: toque em Conectar impressora`:"⚪ Nenhuma impressora escolhida: toque em Conectar impressora"; }
   else { ok=!!SP; t=ok?"✅ Porta COM conectada":"⚪ Toque em Conectar impressora e escolha a porta"; }
   if(err&&!/sem-impressora/.test(err.message||"")){ st.className="ist er"; st.textContent="⚠️ "+(err.message||"Não foi possível conectar"); } else { st.className="ist"+(ok?" ok":""); st.textContent=t; }
-  $("#bImp").textContent=`🖨️ Impressora · ${IMP.con==="cabo"?"cabo":IMP.con==="bt"?"Bluetooth":"COM"} ${IMP.larg}mm`; }
+  $("#bImp").style.color=""; $("#bImp").textContent=`🖨️ Impressora · ${IMP.con==="cabo"?"cabo":IMP.con==="bt"?"Bluetooth":"COM"} ${IMP.larg}mm`; }
 function autoConecta(){ if(IMP.con==="bt") btConecta(false).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
 
 /* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
