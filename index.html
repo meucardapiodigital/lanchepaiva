@@ -306,7 +306,13 @@ const STATUS = {
   cancelado:{ t: "Cancelado",           i: "❌", d: "Fale com a gente pelo WhatsApp." }
 };
 const ETAPAS = modo => modo === "entrega" || modo === "mesa" ? ["recebido","preparo","pronto","saiu","entregue"] : ["recebido","preparo","pronto","entregue"];
-const hojeISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date());
+/* "Dia de trabalho" da loja: vira às 05:00 (horário de Manaus). Pedido feito de madrugada (00:00–04:59)
+   continua no mesmo dia do expediente, então nunca some do painel depois da meia-noite. */
+const VIRA_DIA_H = 5;
+const dataManaus = ms => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(ms));
+const hojeISO = () => dataManaus(Date.now() - VIRA_DIA_H*3600e3);
+/* dias que o painel escuta: o dia de trabalho + a data do calendário (pega pedidos de cardápios abertos em versão antiga) */
+const diasAbertos = () => [...new Set([hojeISO(), dataManaus(Date.now())])];
 const novoNumero = () => String(Math.floor(1000 + Math.random()*9000));
 
 const DB = (() => {
@@ -320,7 +326,7 @@ const DB = (() => {
       modo: "online",
       async criar(p) { const ref = col.doc(); await ref.set({ ...p, id: ref.id }); return ref.id; },
       ouvir(id, cb) { return col.doc(id).onSnapshot(s => cb(s.exists ? s.data() : null), () => cb(null)); },
-      ouvirHoje(cb, erro) { return col.where("dia", "==", hojeISO()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
+      ouvirHoje(cb, erro) { return col.where("dia", "in", diasAbertos()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
       status(id, st) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now() }); },
       cancelar(id) { return col.doc(id).update({ status: "cancelado", "hist.cancelado": Date.now(), canceladoPor: "cliente" }); },   /* cliente cancela (só até "em preparo": a regra do Firestore confere) */
       entrar(email, senha) { return firebase.auth().signInWithEmailAndPassword(email, senha); },
@@ -349,7 +355,7 @@ const DB = (() => {
     modo: "demo",
     async criar(p) { const id = "d" + Date.now().toString(36); grava([...ler(), { ...p, id }]); return id; },
     ouvir(id, cb) { return sub(() => cb(ler().find(p => p.id === id) || null)); },
-    ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO()))); },
+    ouvirHoje(cb) { return sub(() => { const d = diasAbertos(); cb(ler().filter(p => d.includes(p.dia))); }); },
     async status(id, st) { grava(ler().map(p => p.id === id ? { ...p, status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
     async cancelar(id) { const p = ler().find(x => x.id === id); if (!p || !["recebido", "preparo"].includes(p.status)) throw new Error("nao pode"); grava(ler().map(x => x.id === id ? { ...x, status: "cancelado", canceladoPor: "cliente", hist: { ...x.hist, cancelado: Date.now() } } : x)); },
     async entrar(email, senha) { if (senha !== "1234") throw new Error("Senha incorreta"); ls.setItem(K + "_login", email || "demo"); },

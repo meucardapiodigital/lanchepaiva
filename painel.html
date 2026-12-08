@@ -642,7 +642,13 @@ const STATUS = {
   cancelado:{ t: "Cancelado",           i: "❌", d: "Fale com a gente pelo WhatsApp." }
 };
 const ETAPAS = modo => modo === "entrega" || modo === "mesa" ? ["recebido","preparo","pronto","saiu","entregue"] : ["recebido","preparo","pronto","entregue"];
-const hojeISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date());
+/* "Dia de trabalho" da loja: vira às 05:00 (horário de Manaus). Pedido feito de madrugada (00:00–04:59)
+   continua no mesmo dia do expediente, então nunca some do painel depois da meia-noite. */
+const VIRA_DIA_H = 5;
+const dataManaus = ms => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date(ms));
+const hojeISO = () => dataManaus(Date.now() - VIRA_DIA_H*3600e3);
+/* dias que o painel escuta: o dia de trabalho + a data do calendário (pega pedidos de cardápios abertos em versão antiga) */
+const diasAbertos = () => [...new Set([hojeISO(), dataManaus(Date.now())])];
 const novoNumero = () => String(Math.floor(1000 + Math.random()*9000));
 
 const DB = (() => {
@@ -657,7 +663,7 @@ const DB = (() => {
       modo: "online",
       async criar(p) { const ref = col.doc(); await ref.set({ ...p, id: ref.id }); return ref.id; },
       ouvir(id, cb) { return col.doc(id).onSnapshot(s => cb(s.exists ? s.data() : null), () => cb(null)); },
-      ouvirHoje(cb, erro) { return col.where("dia", "==", hojeISO()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
+      ouvirHoje(cb, erro) { return col.where("dia", "in", diasAbertos()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
       status(id, st) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now() }); },
       entrar(email, senha) { return FBAPP.auth().signInWithEmailAndPassword(email, senha); },
       sair() { return FBAPP.auth().signOut(); },
@@ -685,7 +691,7 @@ const DB = (() => {
     modo: "demo",
     async criar(p) { const id = "d" + Date.now().toString(36); grava([...ler(), { ...p, id }]); return id; },
     ouvir(id, cb) { return sub(() => cb(ler().find(p => p.id === id) || null)); },
-    ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO()))); },
+    ouvirHoje(cb) { return sub(() => { const d = diasAbertos(); cb(ler().filter(p => d.includes(p.dia))); }); },
     async status(id, st) { grava(ler().map(p => p.id === id ? { ...p, status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
     async entrar(email, senha) { if (senha !== "1234") throw new Error("Senha incorreta"); ls.setItem(K + "_login", email || "demo"); },
     async sair() { ls.removeItem(K + "_login"); },
@@ -758,11 +764,17 @@ function iniciar(){ $("#login").style.display="none"; $("#app").style.display="b
   $("#bTeste").style.display=DB.modo==="demo"?"":"none";
   if("Notification" in window&&Notification.permission==="default") try{Notification.requestPermission()}catch(e){}
   ligaOff(); ligaLoja();
+  ligaPedidos(); }
+/* escuta os pedidos do dia e troca sozinho quando o dia vira (antes ficava preso no dia em que o painel foi aberto) */
+let DIAS_OUVINDO="";
+function ligaPedidos(){ DIAS_OUVINDO=diasAbertos().join(",");
   OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)), stAnt=new Map(PED.map(p=>[p.id,p.status])); PED=lista.sort((a,b)=>a.criado-b.criado);
     if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } /* não imprime quando o pedido chega: só ao aceitar */
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     PED.filter(p=>p.status==="cancelado"&&p.canceladoPor==="cliente"&&stAnt.has(p.id)&&stAnt.get(p.id)!=="cancelado").forEach(avisoCanc);
     desenha(); alarmeChk(); }, ()=>semPermissao()); }
+function confereDia(){ if(OFF&&$("#app").style.display==="block"&&diasAbertos().join(",")!==DIAS_OUVINDO) ligaPedidos(); }
+setInterval(confereDia,20000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) confereDia(); }); addEventListener("online",confereDia);
 const ERRO=e=>e&&e.code==="permission-denied"?"Esta conta não tem permissão no painel do "+NOME_LOJA+". Saia e entre com o e-mail da loja.":"Não foi possível concluir. Verifique a internet e tente de novo.";
 async function semPermissao(){ const em=(firebase.auth&&FBAPP.auth().currentUser&&FBAPP.auth().currentUser.email)||"esta conta"; try{ await DB.sair(); }catch(e){}
   $("#app").style.display="none"; $("#itens").style.display="none"; $("#toque").classList.remove("on"); $("#login").style.display=""; $("#lEmail").value="paivalanche@gmail.com"; $("#lSenha").value="";
