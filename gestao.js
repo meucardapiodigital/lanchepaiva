@@ -63,6 +63,21 @@ const API = {
     if (ON) return LJ.collection("lancamentos").doc(id).delete();
     if (DEMO) dSet("lanc", lsG("demo_lanc_" + ID, []).filter(x => x.id !== id));
   },
+  /* mesas do salão: config/mesas = { lista: ["1","2",…], ocupadas: { "5": { id, num, t } } }
+     a lista é editada no painel (➕/✕); "ocupadas" é escrita pelo painel e o cardápio lê para bloquear a mesa até o pagamento */
+  ouvirMesas(cb) {
+    if (ON) return LJ.collection("config").doc("mesas").onSnapshot(s => cb(s.exists ? s.data() : {}), e => { console.warn(e); cb(null); });
+    if (DEMO) return dSub("mesas", {}, cb); cb(null); return () => {};
+  },
+  async salvarMesas(l) {
+    const lista = l.map(String);
+    if (ON) return LJ.collection("config").doc("mesas").set({ lista, atualizado: Date.now() }, { mergeFields: ["lista", "atualizado"] });
+    if (DEMO) return dSet("mesas", { ...lsG("demo_mesas_" + ID, {}), lista }); semServidor();
+  },
+  async salvarOcupadas(ocupadas) {
+    if (ON) return LJ.collection("config").doc("mesas").set({ ocupadas, atualizado: Date.now() }, { mergeFields: ["ocupadas", "atualizado"] });
+    if (DEMO) return dSet("mesas", { ...lsG("demo_mesas_" + ID, {}), ocupadas }); semServidor();
+  },
   async pedidos(a, b) {
     if (ON) { const q = await LJ.collection("pedidos").where("dia", ">=", a).where("dia", "<=", b).get(); return q.docs.map(d => d.data()); }
     return lsG("demo_pedidos_" + ID, []).filter(p => p.dia >= a && p.dia <= b);
@@ -78,12 +93,20 @@ const API = {
      adicionais: [ { n, v } ]
    } */
 const precos = (p, base) => (Array.isArray(p) ? p : []).map((x, i) => [String((x && x.l) ?? (base && base[i] ? base[i][0] : "")), Number(x && x.v) || 0]);
+/* opções que o cliente escolhe (sabores do refrigerante, complementos da salada, leite do suco…)
+   gravadas como op: [ { t, o:[{n,v}], min:0|1, max } ] em itens[chave].op ou novos[].op (o Firestore não aceita lista dentro de lista) */
+const limpaOp = a => (Array.isArray(a) ? a : []).map(g => {
+  const o = (Array.isArray(g && g.o) ? g.o : []).filter(x => x && String(x.n || "").trim()).map(x => [String(x.n).trim(), Number(x.v) || 0]);
+  const min = g && Number(g.min) > 0 ? 1 : 0, max = Math.max(1, Math.min(o.length, Number(g && g.max) || 1));
+  return { t: String((g && g.t) || "").trim(), o, min, max, h: min ? (max > 1 ? `escolha até ${max}` : "escolha 1") : (max > 1 ? "opcional · escolha quantos quiser" : "opcional · escolha 1") };
+}).filter(g => g.t && g.o.length);
+const opDe = g => (Array.isArray(g) ? g : []).filter(x => x && x.t !== "Adicionais").map(x => ({ t: x.t, o: (x.o || []).map(([n, v]) => ({ n, v: Number(v) || 0 })), min: x.min > 0 ? 1 : 0, max: Number(x.max) || 1 }));
 
 /* =====================================================================
    1) CARDÁPIO DO CLIENTE
    ===================================================================== */
 function liga(o) {
-  const ORIG = o.ITENS.map(it => ({ ...it })), OPZ = o.PZ.map(z => z.slice()), OAD = o.AD.map(a => a.slice());
+  const ORIG = o.ITENS.map(it => ({ ...it })), OPZ = o.PZ.map(z => z.slice()), OAD = o.AD.map(a => a.slice()), OSEC = o.SECOES.map(s => s.slice());
   let ED = lsG("cache_cardapio_" + ID, {}) || {}, FT = lsG("cache_fotos_" + ID, {}) || {};
   const GAD = { t: "Adicionais", o: o.AD, min: 0, max: 99, h: "opcional · escolha quantos quiser" };
   function aplica() {
@@ -95,13 +118,18 @@ function liga(o) {
       if (typeof v.d === "string") n.d = v.d;
       if (Array.isArray(v.p) && v.p.length === it.p.length) n.p = precos(v.p, it.p).map((x, i) => [it.pz ? it.p[i][0] : x[0], x[1]]);
       if (v.foto && FT[v.foto]) n.foto = FT[v.foto];
+      if (Array.isArray(v.op) && !it.pz) n.g = [...(it.g || []).filter(g => g.t === "Adicionais"), ...limpaOp(v.op)];
       return n;
     }).filter(Boolean);
     (ED.novos || []).forEach(v => {
       if (v.oculto || !v.n || !Array.isArray(v.p) || !v.p.length) return;
-      l.push({ s: v.s, n: v.n, d: v.d || "", p: precos(v.p), g: v.ad ? [GAD] : [], id: "n" + v.uid, key: "novo|" + v.uid, foto: (v.foto && FT[v.foto]) || "" });
+      l.push({ s: v.s, n: v.n, d: v.d || "", p: precos(v.p), g: [...(v.ad ? [GAD] : []), ...limpaOp(v.op)], id: "n" + v.uid, key: "novo|" + v.uid, foto: (v.foto && FT[v.foto]) || "" });
     });
     o.ITENS.splice(0, o.ITENS.length, ...l);
+    /* refrigerantes com sabor cadastrado: o cliente escolhe o sabor na hora, não precisa mais escrever nas observações */
+    o.SECOES.forEach((s, i) => { if (s[0] !== "refri" && s[0] !== "suco") return; const s0 = OSEC[i];
+      if (s[0] === "refri") s[2] = l.some(it => it.s === "refri" && (it.g || []).some(g => /sabor/i.test(g.t))) ? "Toque no refrigerante para escolher o sabor." : s0[2];
+      if (s[0] === "suco") s[2] = l.some(it => it.s === "suco" && (it.g || []).some(g => /leite/i.test(g.t))) ? "500 ml ou 1 litro · com ou sem leite" : "500 ml ou 1 litro"; });
     const pz = ED.pizza || {};
     const zz = OPZ.filter(z => !(pz[z[0]] && pz[z[0]].oculto)).map(z => {
       const v = pz[z[0]]; if (!v) return z.slice();
@@ -224,6 +252,14 @@ css.textContent = `
 .gerr{color:#f87171;font-size:13px;font-weight:700;margin-top:10px;min-height:16px}
 #gToast{position:fixed;left:50%;bottom:22px;z-index:90;transform:translate(-50%,160%);padding:12px 18px;border-radius:14px;background:#16a34a;color:#fff;font-weight:800;font-size:14px;transition:transform .3s;box-shadow:0 10px 24px rgba(0,0,0,.3);max-width:92vw}
 #gToast.on{transform:translate(-50%,0)}
+.gir small.gop{color:var(--y2,#ffd54a);font-weight:700}
+.gexc{margin-top:14px;border-radius:16px;border:1px dashed var(--ln2,var(--ln));padding:10px 4px}.gexc summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--mu);padding:4px 10px}
+.gopg{padding:12px;border-radius:14px;border:1px solid var(--ln2,var(--ln));margin-bottom:10px;background:rgba(255,255,255,.02)}.gopg .top2{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.gopg .gck{margin-top:6px}.gopv{display:grid;grid-template-columns:1fr 110px 34px;gap:8px;margin-bottom:8px}
+.gmx{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}.gmx th{font-size:11.5px;color:var(--mu);font-weight:800;padding:4px;text-align:center;line-height:1.2}.gmx th:first-child{text-align:left}
+.gmx td{padding:4px;border-top:1px solid var(--ln2,var(--ln));text-align:center}.gmx td:first-child{text-align:left}.gmx td input[type=checkbox]{width:20px;height:20px}
+#gMb .gmx td input.mxn{width:100%;min-width:110px;padding:8px 10px}#gMb .gmx td input.mxv{width:84px;padding:8px 10px}
+.gmxw{overflow-x:auto}
 @media(max-width:700px){.ggrid{grid-template-columns:1fr}.gbar{grid-template-columns:96px 1fr 84px}.gtb .hm{display:none}.gfoto .pv{width:90px;height:90px}.gpr{grid-template-columns:1fr 100px 34px}}
 `;
 document.head.appendChild(css);
@@ -236,8 +272,8 @@ $("#bImp").insertAdjacentHTML("afterend",
   `<button class="vbtn" id="gbFin">💰 Financeiro</button><button class="vbtn" id="gbCont">📑 Contador / IR</button>`);
 $(".mn").insertAdjacentHTML("beforeend", `
 <section id="gCard" class="vw gv">
-  <div class="ih"><input id="gcBusca" placeholder="🔎 Buscar produto"><button class="tb" id="gcNovo">➕ Novo produto</button><button class="tb" id="gcPz">🍕 Sabores de pizza</button><button class="tb" id="gcAd">🧀 Adicionais</button><button class="tb" id="gcBr">🛵 Bairros e taxas</button><a class="tb" href="index.html" target="_blank" style="text-decoration:none">👀 Ver cardápio</a></div>
-  <div class="inf">Toque em <b>Editar</b> para mudar nome, descrição, preço ou foto. Ao salvar, o cardápio dos clientes muda na hora, em todos os celulares. <b>Ocultar</b> tira o produto do cardápio até você mostrar de novo. Para esgotar só por hoje, use <b>Itens do dia</b>.</div>
+  <div class="ih"><input id="gcBusca" placeholder="🔎 Buscar produto"><button class="tb" id="gcNovo">➕ Novo produto</button><button class="tb" id="gcPz">🍕 Sabores de pizza</button><button class="tb" id="gcAd">🧀 Adicionais</button><button class="tb" data-gmx="refri">🥤 Sabores de refri</button><button class="tb" data-gmx="salada">🍓 Complementos da salada</button><button class="tb" data-gleite>🥛 Suco com leite</button><button class="tb" id="gcBr">🛵 Bairros e taxas</button><a class="tb" href="index.html" target="_blank" style="text-decoration:none">👀 Ver cardápio</a></div>
+  <div class="inf">Toque em <b>Editar</b> para mudar nome, descrição, preço, foto ou as <b>opções que o cliente escolhe</b> (sabores, complementos…). Ao salvar, o cardápio dos clientes muda na hora, em todos os celulares. <b>Ocultar</b> tira o produto do cardápio até você mostrar de novo. <b>Excluir</b> tira o produto de vez (dá para trazer de volta lá embaixo, em "Produtos excluídos"). Para esgotar só por hoje, use <b>Itens do dia</b>.</div>
   <div id="gcLista"><div class="vazio">Carregando cardápio…</div></div>
 </section>
 <section id="gFin" class="vw gv">
@@ -322,7 +358,20 @@ function atualizaCatPainel() {
 }
 function itemEd(it) { /* item original + edição */
   const v = (ED.itens || {})[it.key] || {};
-  return { n: v.n || it.n, d: typeof v.d === "string" ? v.d : (it.d || ""), p: Array.isArray(v.p) && v.p.length === it.p.length ? precos(v.p, it.p).map((x, i) => [it.pz ? it.p[i][0] : x[0], x[1]]) : it.p, foto: v.foto || "", oculto: !!v.oculto, editado: !!(v.n || typeof v.d === "string" || v.p || v.foto) };
+  return { n: v.n || it.n, d: typeof v.d === "string" ? v.d : (it.d || ""), p: Array.isArray(v.p) && v.p.length === it.p.length ? precos(v.p, it.p).map((x, i) => [it.pz ? it.p[i][0] : x[0], x[1]]) : it.p, foto: v.foto || "", oculto: !!v.oculto, excluido: !!v.excluido,
+    op: Array.isArray(v.op) ? clone(v.op) : opDe(it.g), editado: !!(v.n || typeof v.d === "string" || v.p || v.foto || Array.isArray(v.op)) };
+}
+/* opções atuais de um produto (base ou novo), já no formato gravado */
+const opItem = x => x.novo ? (Array.isArray(x.v.op) ? clone(x.v.op) : []) : itemEd(x.it).op;
+/* todos os produtos de uma seção (base e novos), sem os excluídos */
+const itensSec = s => BASE.ITENS.filter(i => i.s === s).map(it => ({ novo: false, key: it.key, it, e: itemEd(it) })).filter(x => !x.e.excluido).map(x => ({ ...x, n: x.e.n }))
+  .concat((ED.novos || []).filter(v => v.s === s && v.n).map(v => ({ novo: true, key: "novo|" + v.uid, uid: v.uid, v, n: v.n })));
+/* grava as opções de um produto dentro de uma cópia do cardápio (ed) */
+function poeOp(ed, x, op) {
+  if (x.novo) { const v = (ed.novos || []).find(y => y.uid === x.uid); if (v) { if (op.length) v.op = op; else delete v.op; } return; }
+  ed.itens = ed.itens || {}; const v = ed.itens[x.key] || {};
+  if (JSON.stringify(limpaOp(op)) === JSON.stringify(limpaOp(opDe(x.it.g)))) delete v.op; else v.op = op;
+  if (Object.keys(v).length) ed.itens[x.key] = v; else delete ed.itens[x.key];
 }
 const fotoHtml = (id, s, cls) => id && FT[id] ? `<img class="${cls}" src="${FT[id]}" alt="">` : `<span class="${cls}">${EMO[s] || "🍔"}</span>`;
 const prTxt = p => p.length > 1 ? p.map(([l, v]) => `${l.split(" · ")[0] || "—"} ${R(v)}`).join(" · ") : R(p[0][1]);
@@ -336,15 +385,23 @@ function desenhaCard() {
   const q = $("#gcBusca").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const ok = t => !q || t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q);
   $("#gcLista").innerHTML = BASE.SECOES.map(([s, tit]) => {
-    const base = BASE.ITENS.filter(i => i.s === s).map(it => ({ it, e: itemEd(it) })).filter(x => ok(x.e.n) || ok(x.it.n));
+    const base = BASE.ITENS.filter(i => i.s === s).map(it => ({ it, e: itemEd(it) })).filter(x => !x.e.excluido && (ok(x.e.n) || ok(x.it.n)));
     const nov = (ED.novos || []).filter(v => v.s === s && ok(v.n));
     if (!base.length && !nov.length) return "";
-    const lin = base.map(({ it, e }) => `<div class="gir${e.oculto ? " off" : ""}">${fotoHtml(e.foto, s, "ft")}<div class="nm"><b>${esc(e.n)}${e.oculto ? `<span class="gtag oc">oculto</span>` : e.editado ? `<span class="gtag">editado</span>` : ""}</b><small>${esc(prTxt(e.p))}</small></div>
-      <button class="gx" data-ged="${esc(it.key)}">✏️ Editar</button><button class="gx" data-goc="${esc(it.key)}">${e.oculto ? "👁️ Mostrar" : "🙈 Ocultar"}</button></div>`).join("")
-      + nov.map(v => `<div class="gir${v.oculto ? " off" : ""}">${fotoHtml(v.foto, s, "ft")}<div class="nm"><b>${esc(v.n)}<span class="gtag nv">novo</span>${v.oculto ? `<span class="gtag oc">oculto</span>` : ""}</b><small>${esc(prTxt(precos(v.p)))}</small></div>
-      <button class="gx" data-gnv="${esc(v.uid)}">✏️ Editar</button><button class="gx" data-gnoc="${esc(v.uid)}">${v.oculto ? "👁️ Mostrar" : "🙈 Ocultar"}</button></div>`).join("");
-    return `<div class="grp"><h3>${esc(tit)}<small>${base.length + nov.length} produto(s)</small></h3>${lin}${s === "pizza" ? `<div class="gir"><span class="ft">🍕</span><div class="nm"><b>Sabores de pizza</b><small>Preços por tamanho, descrição e sabores novos</small></div><button class="gx" data-gpz>✏️ Editar sabores</button></div>` : ""}</div>`;
+    const opTxt = op => { const l = limpaOp(op); return l.length ? `<small class="gop">${l.map(g => `${esc(g.t)}: ${esc(g.o.map(x => x[0]).join(", "))}`).join(" · ")}</small>` : ""; };
+    const lin = base.map(({ it, e }) => `<div class="gir${e.oculto ? " off" : ""}">${fotoHtml(e.foto, s, "ft")}<div class="nm"><b>${esc(e.n)}${e.oculto ? `<span class="gtag oc">oculto</span>` : e.editado ? `<span class="gtag">editado</span>` : ""}</b><small>${esc(prTxt(e.p))}</small>${it.pz ? "" : opTxt(e.op)}</div>
+      <button class="gx" data-ged="${esc(it.key)}">✏️ Editar</button><button class="gx" data-goc="${esc(it.key)}">${e.oculto ? "👁️ Mostrar" : "🙈 Ocultar"}</button>${it.pz ? "" : `<button class="gx rm" data-gexc="${esc(it.key)}" title="Excluir do cardápio">🗑️ Excluir</button>`}</div>`).join("")
+      + nov.map(v => `<div class="gir${v.oculto ? " off" : ""}">${fotoHtml(v.foto, s, "ft")}<div class="nm"><b>${esc(v.n)}<span class="gtag nv">novo</span>${v.oculto ? `<span class="gtag oc">oculto</span>` : ""}</b><small>${esc(prTxt(precos(v.p)))}</small>${opTxt(v.op)}</div>
+      <button class="gx" data-gnv="${esc(v.uid)}">✏️ Editar</button><button class="gx" data-gnoc="${esc(v.uid)}">${v.oculto ? "👁️ Mostrar" : "🙈 Ocultar"}</button><button class="gx rm" data-gnexc="${esc(v.uid)}" title="Excluir do cardápio">🗑️ Excluir</button></div>`).join("");
+    const atalho = s === "pizza" ? `<div class="gir"><span class="ft">🍕</span><div class="nm"><b>Sabores de pizza</b><small>Preços por tamanho, descrição e sabores novos</small></div><button class="gx" data-gpz>✏️ Editar sabores</button></div>`
+      : s === "refri" ? `<div class="gir"><span class="ft">🥤</span><div class="nm"><b>Sabores de refrigerante</b><small>Quais sabores tem hoje em cada tamanho (lata, 1 litro, 2 litros…)</small></div><button class="gx" data-gmx="refri">✏️ Editar sabores</button></div>`
+      : s === "salada" ? `<div class="gir"><span class="ft">🍓</span><div class="nm"><b>Complementos da salada de frutas</b><small>Granola, leite condensado, creme… com ou sem valor</small></div><button class="gx" data-gmx="salada">✏️ Editar complementos</button></div>`
+      : s === "suco" ? `<div class="gir"><span class="ft">🥛</span><div class="nm"><b>Suco com leite</b><small>Quais sucos podem ser feitos com leite e o valor do leite</small></div><button class="gx" data-gleite>✏️ Editar</button></div>` : "";
+    return `<div class="grp"><h3>${esc(tit)}<small>${base.length + nov.length} produto(s)</small></h3>${atalho}${lin}</div>`;
   }).join("") || `<div class="vazio">Nenhum produto encontrado.</div>`;
+  /* produtos excluídos: somem do cardápio e desta lista; ficam aqui embaixo caso queira trazer de volta */
+  const exc = BASE.ITENS.filter(it => !it.pz && itemEd(it).excluido);
+  if (exc.length && !q) $("#gcLista").insertAdjacentHTML("beforeend", `<details class="grp gexc"><summary>🗑️ Produtos excluídos (${exc.length}) · toque para ver e trazer de volta</summary>${exc.map(it => `<div class="gir off"><span class="ft">${EMO[it.s] || "🍔"}</span><div class="nm"><b>${esc(itemEd(it).n)}</b><small>${esc(secTit(it.s))}</small></div><button class="gx" data-grest="${esc(it.key)}">↺ Trazer de volta</button></div>`).join("")}</details>`);
 }
 $("#gcBusca").oninput = desenhaCard;
 
@@ -363,18 +420,27 @@ function formProduto(f) {
     <label>${f.p.length > 1 || f.novo ? "Tamanhos e preços" : "Preço"}</label>
     <div id="gfP">${f.p.map(([l, v], i) => `<div class="gpr${!f.novo && f.p.length === 1 ? " um" : ""}">${!f.novo && f.p.length === 1 ? "" : `<input class="gl" value="${esc(l)}" placeholder="Tamanho (ex.: 500 ml)${f.p.length === 1 ? " · opcional" : ""}"${f.lockL ? " disabled" : ""}>`}<input class="gpv" inputmode="decimal" value="${v || v === 0 ? R2(v) : ""}" placeholder="0,00">${f.novo && f.p.length > 1 ? `<button class="gx rm" data-gpr="${i}" aria-label="Tirar tamanho">✕</button>` : "<span></span>"}</div>`).join("")}</div>
     ${f.novo ? `<button class="gx" id="gfMaisP">➕ Outro tamanho</button>${f.s === "sand" || f.s === "combo" ? `<label class="gck"><input type="checkbox" id="gfAd"${f.ad ? " checked" : ""}> Aceita adicionais (ovo, bacon, queijo…)</label>` : ""}` : ""}
+    ${f.lockL ? "" : `<label>Opções que o cliente escolhe <em style="font-weight:600">(opcional · ex.: sabor do refrigerante, complemento da salada)</em></label>
+    <div id="gfOp">${(f.op || []).map((g, gi) => `<div class="gopg"><div class="top2"><input class="got" value="${esc(g.t)}" placeholder="Nome da escolha (ex.: Sabor, Complemento)" maxlength="40"><button class="gx rm" data-gopdel="${gi}" aria-label="Tirar esta escolha">✕</button></div>
+      ${(g.o || []).map((o, oi) => `<div class="gopv"><input class="gon" value="${esc(o.n)}" placeholder="Opção (ex.: Granola)" maxlength="40"><input class="gov" inputmode="decimal" value="${o.v > 0 ? R2(o.v) : ""}" placeholder="grátis" aria-label="Valor a mais"><button class="gx rm" data-goprm="${gi}|${oi}" aria-label="Tirar opção">✕</button></div>`).join("")}
+      <button class="gx" data-gopadd="${gi}">➕ Opção</button>
+      <label class="gck"><input type="checkbox" class="gomin"${g.min ? " checked" : ""}> O cliente é obrigado a escolher</label>
+      <label class="gck"><input type="checkbox" class="gomax"${g.max > 1 ? " checked" : ""}> Pode escolher mais de uma opção</label></div>`).join("")}</div>
+    <button class="gx" id="gfOpNovo">➕ Nova escolha (sabores, complementos…)</button>`}
     <div class="gerr" id="gfErr"></div>
     <div class="gfb"><button class="big" id="gfSalva">💾 Salvar no cardápio</button>
-      ${!f.novo && f.editado ? `<button class="tb" id="gfOrig">↺ Voltar ao original</button>` : ""}${f.novo && f.uid ? `<button class="tb" id="gfDel" style="color:#ef4444">🗑️ Excluir produto</button>` : ""}</div>`);
+      ${!f.novo && f.editado ? `<button class="tb" id="gfOrig">↺ Voltar ao original</button>` : ""}${(f.novo && f.uid) || (!f.novo && !f.lockL) ? `<button class="tb" id="gfDel" style="color:#ef4444">🗑️ Excluir produto</button>` : ""}</div>`);
 }
-const leForm = () => { FORM.n = $("#gfN").value; FORM.d = $("#gfD").value; FORM.p = $$("#gfP .gpr").map(r => [r.querySelector(".gl") ? r.querySelector(".gl").value : "", num(r.querySelector(".gpv").value)]); if ($("#gfCat")) FORM.s = $("#gfCat").value; if ($("#gfAd")) FORM.ad = $("#gfAd").checked; };
+const leForm = () => { FORM.n = $("#gfN").value; FORM.d = $("#gfD").value; FORM.p = $$("#gfP .gpr").map(r => [r.querySelector(".gl") ? r.querySelector(".gl").value : "", num(r.querySelector(".gpv").value)]); if ($("#gfCat")) FORM.s = $("#gfCat").value; if ($("#gfAd")) FORM.ad = $("#gfAd").checked;
+  if ($("#gfOp")) FORM.op = $$("#gfOp .gopg").map(b => ({ t: b.querySelector(".got").value, o: [...b.querySelectorAll(".gopv")].map(r => ({ n: r.querySelector(".gon").value, v: num(r.querySelector(".gov").value) || 0 })), min: b.querySelector(".gomin").checked ? 1 : 0, max: b.querySelector(".gomax").checked ? 99 : 1 })); };
+const opLimpa = op => (op || []).map(g => { const o = g.o.filter(x => String(x.n).trim()).map(x => ({ n: String(x.n).trim(), v: x.v > 0 ? x.v : 0 })); return { t: String(g.t).trim(), o, min: g.min ? 1 : 0, max: g.max > 1 ? Math.max(1, o.length) : 1 }; }).filter(g => g.t || g.o.length);
 function editaBase(key) {
   const it = BASE.ITENS.find(i => i.key === key); if (!it) return; const e = itemEd(it);
-  formProduto({ novo: false, key, s: it.s, n: e.n, d: e.d, p: e.p.map(x => x.slice()), lockL: !!it.pz, foto: e.foto, editado: e.editado });
+  formProduto({ novo: false, key, s: it.s, n: e.n, d: e.d, p: e.p.map(x => x.slice()), lockL: !!it.pz, foto: e.foto, editado: e.editado, op: e.op });
 }
 function editaNovo(u) {
   const v = (ED.novos || []).find(x => x.uid === u);
-  formProduto(v ? { novo: true, uid: u, s: v.s, n: v.n, d: v.d || "", p: precos(v.p), ad: !!v.ad, foto: v.foto || "" } : { novo: true, s: "sand", n: "", d: "", p: [["", ""]], ad: true, foto: "" });
+  formProduto(v ? { novo: true, uid: u, s: v.s, n: v.n, d: v.d || "", p: precos(v.p), ad: !!v.ad, foto: v.foto || "", op: clone(v.op || []) } : { novo: true, s: "sand", n: "", d: "", p: [["", ""]], ad: true, foto: "", op: [] });
 }
 function reduzFoto(file) {
   return new Promise((ok, er) => {
@@ -397,6 +463,10 @@ async function salvaProduto() {
   if (!n) return err("Escreva o nome do produto.");
   if (f.p.some(([, v]) => !(v > 0))) return err("Confira os preços: todos precisam ser maiores que zero (ex.: 15,00).");
   if ((f.novo || f.p.length > 1) && f.p.length > 1 && f.p.some(([l]) => !String(l).trim())) return err("Dê um nome para cada tamanho (ex.: 500 ml, Grande).");
+  const op = opLimpa(f.op);
+  { const sn = op.find(g => !g.t), sv = op.find(g => g.t && !g.o.length);
+    if (sn) return err("Dê um nome para cada escolha (ex.: Sabor, Complemento).");
+    if (sv) return err(`Coloque pelo menos uma opção em "${sv.t}" ou tire essa escolha no ✕.`); }
   const b = $("#gfSalva"); b.disabled = true; b.textContent = "Salvando…";
   try {
     let foto = f.foto || "";
@@ -406,12 +476,14 @@ async function salvaProduto() {
     if (f.novo) {
       ed.novos = ed.novos || []; const u = f.uid || uid(), i = ed.novos.findIndex(x => x.uid === u), ant = i >= 0 ? ed.novos[i] : {};
       const x = { uid: u, s: f.s, n, d, p, ad: !!f.ad, foto, oculto: !!ant.oculto };
+      if (op.length) x.op = op;
       if (i >= 0) ed.novos[i] = x; else ed.novos.push(x);
     } else {
       const it = BASE.ITENS.find(i => i.key === f.key), ant = (ed.itens || {})[f.key] || {}, v = {};
       if (n !== it.n) v.n = n; if (d !== (it.d || "")) v.d = d;
       if (p.some((x, i) => x.v !== it.p[i][1] || (!it.pz && x.l !== it.p[i][0]))) v.p = p;
       if (foto) v.foto = foto; if (ant.oculto) v.oculto = true;
+      if (!it.pz && JSON.stringify(limpaOp(op)) !== JSON.stringify(limpaOp(opDe(it.g)))) v.op = op;
       ed.itens = ed.itens || {}; if (Object.keys(v).length) ed.itens[f.key] = v; else delete ed.itens[f.key];
     }
     await API.salvarCardapio(ed); ED = ed; atualizaCatPainel(); fechaM(); desenhaCard(); aviso("✔ Cardápio atualizado para os clientes");
@@ -419,26 +491,115 @@ async function salvaProduto() {
 }
 async function salvaED(ed, msg) { if (naoPronto()) return false; try { await API.salvarCardapio(ed); ED = ed; atualizaCatPainel(); desenhaCard(); msg && aviso(msg); return true; } catch (e) { alert(erroTxt(e)); return false; } }
 
+/* ---------- excluir produto ---------- */
+async function excluiBase(key) {
+  const it = BASE.ITENS.find(i => i.key === key); if (!it || naoPronto()) return;
+  if (!confirm(`Excluir "${itemEd(it).n}" do cardápio?\n\nEle some do cardápio dos clientes na hora. Se mudar de ideia, dá para trazer de volta em "Produtos excluídos", no fim da lista.`)) return;
+  const ed = clone(ED); ed.itens = ed.itens || {}; ed.itens[key] = { ...(ed.itens[key] || {}), oculto: true, excluido: true };
+  salvaED(ed, "🗑️ Produto excluído do cardápio");
+}
+async function excluiNovo(u) {
+  const v = (ED.novos || []).find(x => x.uid === u); if (!v || naoPronto()) return false;
+  if (!confirm(`Excluir "${v.n}" do cardápio?\n\nEste produto foi criado por você e será apagado de vez.`)) return false;
+  const ed = clone(ED); if (v.foto) API.apagarFoto(v.foto).catch(() => {}); ed.novos = (ed.novos || []).filter(x => x.uid !== u);
+  return salvaED(ed, "🗑️ Produto excluído");
+}
+function restauraBase(key) {
+  const ed = clone(ED); ed.itens = ed.itens || {}; const v = ed.itens[key] || {}; delete v.excluido; delete v.oculto;
+  if (Object.keys(v).length) ed.itens[key] = v; else delete ed.itens[key];
+  salvaED(ed, "↺ Produto de volta no cardápio");
+}
+
+/* ---------- sabores do refrigerante e complementos da salada (tabela: opção × produto) ---------- */
+const MX_CFG = {
+  refri: { tit: "🥤 Sabores de refrigerante", grupo: "Sabor", re: /sabor/i, preco: false, ex: "Ex.: Coca-Cola", novo: "Novo sabor", ok: "✔ Sabores de refrigerante atualizados",
+    txt: "Marque em quais tamanhos cada sabor está disponível. No cardápio, o cliente escolhe o sabor ao pedir o refrigerante (não precisa mais escrever nas observações). Acabou um sabor? É só desmarcar.", marca: x => !/[aá]gua/i.test(x.n) },
+  salada: { tit: "🍓 Complementos da salada de frutas", grupo: "Complemento", re: /complement/i, preco: true, ex: "Ex.: Granola", novo: "Novo complemento", ok: "✔ Complementos da salada atualizados",
+    txt: "Cadastre os complementos e marque em quais saladas eles aparecem. Deixe o valor em branco quando o complemento já está incluso no preço.", marca: x => !/simples/i.test(x.n) }
+};
+let MXF = null;
+function abreMatriz(s) {
+  ligaCardapio(); if (!BASE || naoPronto()) return;
+  const cfg = MX_CFG[s], cols = itensSec(s), linhas = []; let min = 1, max = 1, achou = false;
+  cols.forEach(x => { const g = opItem(x).find(g => cfg.re.test(g.t)); if (!g) return;
+    if (!achou) { achou = true; min = g.min ? 1 : 0; max = g.max > 1 ? 99 : 1; }
+    (g.o || []).forEach(o => { let l = linhas.find(y => y.n.toLowerCase() === String(o.n).toLowerCase()); if (!l) { l = { n: String(o.n), v: Number(o.v) || 0, em: [] }; linhas.push(l); } l.em.push(x.key); }); });
+  if (s === "refri") { min = 1; max = 1; }
+  if (!linhas.length) linhas.push({ n: "", v: 0, em: cols.filter(cfg.marca).map(x => x.key) });
+  MXF = { s, cols, linhas, min, max }; desenhaMatriz();
+}
+function leMatriz() { if (!MXF) return; MXF.linhas = $$("#gMb tr[data-mxl]").map(r => ({ n: r.querySelector(".mxn").value, v: r.querySelector(".mxv") && r.querySelector(".mxv").value.trim() ? num(r.querySelector(".mxv").value) : 0, em: [...r.querySelectorAll(".mxc")].filter(c => c.checked).map(c => c.dataset.k) }));
+  if ($("#gmxMin")) MXF.min = $("#gmxMin").checked ? 1 : 0; if ($("#gmxMax")) MXF.max = $("#gmxMax").checked ? 99 : 1; }
+function desenhaMatriz() {
+  const f = MXF, cfg = MX_CFG[f.s], curto = n => String(n).replace(/^refrigerante\s*/i, "").replace(/^salada de frutas\s*/i, "") || n;
+  if (!f.cols.length) { abreM(cfg.tit, `<p class="mp">Não há produtos nesta categoria no cardápio.</p>`); return; }
+  abreM(cfg.tit, `<p class="mp" style="margin-bottom:12px">${cfg.txt}</p>
+    <div class="gmxw"><table class="gmx"><tr><th>${cfg.grupo}</th>${cfg.preco ? "<th>Valor a mais</th>" : ""}${f.cols.map(x => `<th>${esc(curto(x.n))}</th>`).join("")}<th></th></tr>
+    ${f.linhas.map((l, i) => `<tr data-mxl="${i}"><td><input class="mxn" value="${esc(l.n)}" placeholder="${cfg.ex}" maxlength="40"></td>${cfg.preco ? `<td><input class="mxv" inputmode="decimal" value="${l.v > 0 ? R2(l.v) : ""}" placeholder="incluso"></td>` : ""}${f.cols.map(x => `<td><input type="checkbox" class="mxc" data-k="${esc(x.key)}"${l.em.includes(x.key) ? " checked" : ""} aria-label="${esc(l.n || cfg.grupo)} em ${esc(x.n)}"></td>`).join("")}<td><button class="gx rm" data-gmxdel="${i}" aria-label="Tirar">✕</button></td></tr>`).join("")}
+    </table></div>
+    <button class="gx" id="gmxNovo">➕ ${cfg.novo}</button>
+    ${cfg.preco ? `<label class="gck"><input type="checkbox" id="gmxMin"${f.min ? " checked" : ""}> O cliente é obrigado a escolher um complemento</label><label class="gck"><input type="checkbox" id="gmxMax"${f.max > 1 ? " checked" : ""}> O cliente pode escolher mais de um complemento</label>` : ""}
+    <div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="gmxSalva">💾 Salvar no cardápio</button></div>`);
+}
+async function salvaMatriz() {
+  leMatriz(); const f = MXF, cfg = MX_CFG[f.s], err = t => { $("#gfErr").textContent = t; };
+  const l = f.linhas.filter(x => String(x.n).trim()).map(x => ({ ...x, n: String(x.n).trim().replace(/\s+/g, " ") }));
+  if (l.some(x => isNaN(x.v) || x.v < 0)) return err("Confira os valores (ex.: 2,00). Deixe em branco quando não cobra a mais.");
+  const vistos = new Set(); for (const x of l) { const k = x.n.toLowerCase(); if (vistos.has(k)) return err(`"${x.n}" está repetido.`); vistos.add(k); }
+  const ed = clone(ED);
+  f.cols.forEach(x => { const ops = l.filter(y => y.em.includes(x.key)).map(y => ({ n: y.n, v: cfg.preco && y.v > 0 ? y.v : 0 }));
+    const outros = opItem(x).filter(g => !cfg.re.test(g.t));
+    poeOp(ed, x, [...(ops.length ? [{ t: cfg.grupo, o: ops, min: f.min ? 1 : 0, max: f.max > 1 ? ops.length : 1 }] : []), ...outros]); });
+  if (await salvaED(ed, cfg.ok)) fechaM();
+}
+
+/* ---------- suco com leite ---------- */
+let LTF = null;
+const ehLeite = g => /leite/i.test(g.t) || (g.o || []).some(o => /leite/i.test(o.n));
+function abreLeite() {
+  ligaCardapio(); if (!BASE || naoPronto()) return;
+  let v = 5; const l = itensSec("suco").map(x => { const g = opItem(x).find(ehLeite), c = g && (g.o || []).find(o => /com leite/i.test(o.n)); if (c && c.v > 0) v = c.v; return { x, on: !!c }; });
+  LTF = { l, v }; desenhaLeite();
+}
+function desenhaLeite() {
+  abreM("🥛 Suco com leite", `<p class="mp" style="margin-bottom:12px">Marque os sucos que podem ser feitos com leite. No cardápio, o cliente escolhe <b>Sem leite</b> ou <b>Com leite</b> ao pedir esses sucos (é obrigatório escolher, para a cozinha não errar). Os sucos desmarcados saem só sem leite.</p>
+    <label for="gltV">Valor do leite (R$) <em style="font-weight:600">(0,00 = sem custo)</em></label><input id="gltV" inputmode="decimal" value="${R2(LTF.v)}" placeholder="0,00">
+    <label>Sucos que podem ser com leite</label><div class="cbar" style="margin:0 0 4px"><button class="gx" id="gltTodos">☑️ Marcar todos</button><button class="gx" id="gltNenhum">Desmarcar todos</button></div>
+    ${LTF.l.map((y, i) => `<label class="gck"><input type="checkbox" class="gltC" data-i="${i}"${y.on ? " checked" : ""}> ${esc(y.x.n)}</label>`).join("") || `<p class="gvz">Não há sucos no cardápio.</p>`}
+    <div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="gltSalva">💾 Salvar no cardápio</button></div>`);
+}
+async function salvaLeite() {
+  const t = $("#gltV").value.trim(), v = t ? num(t) : 0; if (isNaN(v) || v < 0) { $("#gfErr").textContent = "Confira o valor do leite (ex.: 5,00)."; return; }
+  $$("#gMb .gltC").forEach(c => { LTF.l[+c.dataset.i].on = c.checked; }); LTF.v = v;
+  const ed = clone(ED);
+  LTF.l.forEach(({ x, on }) => poeOp(ed, x, [...(on ? [{ t: "Leite", o: [{ n: "Sem leite", v: 0 }, { n: "Com leite", v }], min: 1, max: 1 }] : []), ...opItem(x).filter(g => !ehLeite(g))]));
+  if (await salvaED(ed, "✔ Sucos com leite atualizados")) fechaM();
+}
+
 /* ---------- sabores de pizza ---------- */
 let PZF = [];
 function abrePizza() {
   const pz = ED.pizza || {};
-  PZF = BASE.PZ.map(z => { const v = pz[z[0]] || {}; return { base: true, n: z[0], d: typeof v.d === "string" ? v.d : z[1], v: Array.isArray(v.v) ? v.v.slice() : z.slice(2), oculto: !!v.oculto }; })
+  PZF = BASE.PZ.map(z => { const v = pz[z[0]] || {}; return { base: true, n: z[0], d: typeof v.d === "string" ? v.d : z[1], v: Array.isArray(v.v) ? v.v.slice() : z.slice(2), oculto: !!v.oculto, del: !!v.excluido }; })
     .concat((ED.pizzaNovos || []).map(v => ({ base: false, uid: v.uid, n: v.n, d: v.d || "", v: v.v.slice(), oculto: !!v.oculto })));
   desenhaPizza();
 }
-function lePizza() { $$("#gMb .gpz").forEach((b, i) => { const z = PZF[i]; if (!z) return; if (!z.base) z.n = b.querySelector(".pn").value; z.d = b.querySelector(".pd").value; z.v = [...b.querySelectorAll(".pv2")].map(x => num(x.value)); z.oculto = !b.querySelector(".pc").checked; }); }
+function lePizza() { $$("#gMb .gpz").forEach(b => { const z = PZF[+b.dataset.i]; if (!z) return; if (!z.base) z.n = b.querySelector(".pn").value; z.d = b.querySelector(".pd").value; z.v = [...b.querySelectorAll(".pv2")].map(x => num(x.value)); z.oculto = !b.querySelector(".pc").checked; }); }
 function desenhaPizza() {
-  abreM("🍕 Sabores de pizza", `<p class="mp" style="margin-bottom:12px">Preço de cada sabor em cada tamanho (Média · Grande · Família). Com mais de um sabor, o cardápio cobra o sabor mais caro.</p>
-    ${PZF.map((z, i) => `<div class="gpz"><div class="top2">${z.base ? `<b>${esc(z.n)}</b>` : `<input class="pn" value="${esc(z.n)}" placeholder="Nome do sabor">`}<label class="gck" style="margin:0"><input type="checkbox" class="pc"${z.oculto ? "" : " checked"}> No cardápio</label>${z.base ? "" : `<button class="gx rm" data-gpzdel="${i}">✕</button>`}</div>
+  const exc = PZF.map((z, i) => [z, i]).filter(([z]) => z.del);
+  abreM("🍕 Sabores de pizza", `<p class="mp" style="margin-bottom:12px">Preço de cada sabor em cada tamanho (Média · Grande · Família). Com mais de um sabor, o cardápio cobra o sabor mais caro. O <b>✕</b> exclui o sabor do cardápio.</p>
+    ${PZF.map((z, i) => z.del ? "" : `<div class="gpz" data-i="${i}"><div class="top2">${z.base ? `<b>${esc(z.n)}</b>` : `<input class="pn" value="${esc(z.n)}" placeholder="Nome do sabor">`}<label class="gck" style="margin:0"><input type="checkbox" class="pc"${z.oculto ? "" : " checked"}> No cardápio</label><button class="gx rm" data-gpzdel="${i}" aria-label="Excluir sabor">✕</button></div>
       <input class="pd" value="${esc(z.d)}" placeholder="Ingredientes" style="margin-bottom:8px"><div class="gpr pz">${["Média", "Grande", "Família"].map((t, k) => `<input class="pv2" inputmode="decimal" value="${z.v[k] > 0 ? R2(z.v[k]) : ""}" placeholder="${t}" aria-label="${t}">`).join("")}</div></div>`).join("")}
-    <button class="gx" id="gpzNovo">➕ Novo sabor</button><div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="gpzSalva">💾 Salvar sabores</button></div>`);
+    <button class="gx" id="gpzNovo">➕ Novo sabor</button>
+    ${exc.length ? `<details class="gexc"><summary>🗑️ Sabores excluídos (${exc.length})</summary>${exc.map(([z, i]) => `<div class="gir off"><span class="ft">🍕</span><div class="nm"><b>${esc(z.n)}</b></div><button class="gx" data-gpzrest="${i}">↺ Trazer de volta</button></div>`).join("")}</details>` : ""}
+    <div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="gpzSalva">💾 Salvar sabores</button></div>`);
 }
 async function salvaPizza() {
   lePizza();
-  if (PZF.some(z => !z.oculto && (!String(z.n).trim() || z.v.some(v => !(v > 0))))) { $("#gfErr").textContent = "Confira: cada sabor precisa de nome e dos 3 preços."; return; }
+  if (PZF.some(z => !z.del && !z.oculto && (!String(z.n).trim() || z.v.some(v => !(v > 0))))) { $("#gfErr").textContent = "Confira: cada sabor precisa de nome e dos 3 preços."; return; }
   const ed = clone(ED); ed.pizza = {}; ed.pizzaNovos = [];
   PZF.forEach(z => {
+    if (z.base && z.del) { ed.pizza[z.n] = { oculto: true, excluido: true }; return; }
     if (z.base) { const o = BASE.PZ.find(x => x[0] === z.n), v = {}; if (z.d !== o[1]) v.d = z.d; if (z.v.some((x, k) => x !== o[2 + k])) v.v = z.v; if (z.oculto) v.oculto = true; if (Object.keys(v).length) ed.pizza[z.n] = v; }
     else if (String(z.n).trim()) ed.pizzaNovos.push({ uid: z.uid || uid(), n: z.n.trim(), d: z.d.trim(), v: z.v.map(x => x > 0 ? x : 0), oculto: z.oculto });
   });
@@ -686,10 +847,25 @@ document.addEventListener("click", async e => {
   if (t.id === "gfRm") { leForm(); FORM.fotoNova = ""; FORM.removeFoto = true; formProduto(FORM); return; }
   if (t.id === "gfMaisP") { leForm(); FORM.p.push(["", ""]); formProduto(FORM); return; }
   if (d.gpr) { leForm(); FORM.p.splice(+d.gpr, 1); formProduto(FORM); return; }
-  if (t.id === "gfOrig") { if (!confirm("Voltar este produto ao original (nome, descrição, preço e foto)?")) return; const ed = clone(ED); const ant = (ed.itens || {})[FORM.key] || {}; if (ant.foto) API.apagarFoto(ant.foto).catch(() => {}); if (ant.oculto) ed.itens[FORM.key] = { oculto: true }; else if (ed.itens) delete ed.itens[FORM.key]; if (await salvaED(ed, "↺ Produto voltou ao original")) fechaM(); return; }
-  if (t.id === "gfDel") { if (!confirm("Excluir este produto do cardápio?")) return; const ed = clone(ED), v = (ed.novos || []).find(x => x.uid === FORM.uid); if (v && v.foto) API.apagarFoto(v.foto).catch(() => {}); ed.novos = (ed.novos || []).filter(x => x.uid !== FORM.uid); if (await salvaED(ed, "🗑️ Produto excluído")) fechaM(); return; }
+  if (t.id === "gfOrig") { if (!confirm("Voltar este produto ao original (nome, descrição, preço, foto e opções)?")) return; const ed = clone(ED); const ant = (ed.itens || {})[FORM.key] || {}; if (ant.foto) API.apagarFoto(ant.foto).catch(() => {}); if (ant.oculto) ed.itens[FORM.key] = { oculto: true }; else if (ed.itens) delete ed.itens[FORM.key]; if (await salvaED(ed, "↺ Produto voltou ao original")) fechaM(); return; }
+  if (t.id === "gfDel") { if (FORM.novo) { if (await excluiNovo(FORM.uid)) fechaM(); } else { fechaM(); excluiBase(FORM.key); } return; }
   if (t.id === "gpzNovo") { lePizza(); PZF.push({ base: false, n: "", d: "", v: [0, 0, 0], oculto: false }); desenhaPizza(); return; }
-  if (d.gpzdel) { lePizza(); PZF.splice(+d.gpzdel, 1); desenhaPizza(); return; }
+  if (d.gpzdel) { lePizza(); const z = PZF[+d.gpzdel]; if (!z || !confirm(`Excluir o sabor "${z.n || "novo"}"?\n\nVale depois de tocar em Salvar sabores.`)) return; if (z.base) z.del = true; else PZF.splice(+d.gpzdel, 1); desenhaPizza(); return; }
+  if (d.gpzrest) { lePizza(); const z = PZF[+d.gpzrest]; if (z) z.del = false; desenhaPizza(); return; }
+  if (d.gexc) { excluiBase(d.gexc); return; }
+  if (d.gnexc) { excluiNovo(d.gnexc); return; }
+  if (d.grest) { restauraBase(d.grest); return; }
+  if (d.gmx) { if (VIEW !== "gcard") mostra("gcard"); abreMatriz(d.gmx); return; }
+  if (d.gleite !== undefined) { if (VIEW !== "gcard") mostra("gcard"); abreLeite(); return; }
+  if (t.id === "gmxNovo") { leMatriz(); MXF.linhas.push({ n: "", v: 0, em: MXF.cols.filter(MX_CFG[MXF.s].marca).map(x => x.key) }); desenhaMatriz(); const ns = $$("#gMb .mxn"); ns[ns.length - 1].focus(); return; }
+  if (d.gmxdel) { leMatriz(); MXF.linhas.splice(+d.gmxdel, 1); desenhaMatriz(); return; }
+  if (t.id === "gmxSalva") { salvaMatriz(); return; }
+  if (t.id === "gltTodos" || t.id === "gltNenhum") { $$("#gMb .gltC").forEach(c => c.checked = t.id === "gltTodos"); return; }
+  if (t.id === "gltSalva") { salvaLeite(); return; }
+  if (t.id === "gfOpNovo") { leForm(); FORM.op = FORM.op || []; FORM.op.push({ t: "", o: [{ n: "", v: 0 }, { n: "", v: 0 }], min: 1, max: 1 }); formProduto(FORM); const ts = $$("#gMb .got"); ts[ts.length - 1].focus(); return; }
+  if (d.gopdel) { leForm(); FORM.op.splice(+d.gopdel, 1); formProduto(FORM); return; }
+  if (d.gopadd) { leForm(); FORM.op[+d.gopadd].o.push({ n: "", v: 0 }); formProduto(FORM); const g = $$("#gMb .gopg")[+d.gopadd], ns = g ? g.querySelectorAll(".gon") : []; ns.length && ns[ns.length - 1].focus(); return; }
+  if (d.goprm) { leForm(); const [a, b] = d.goprm.split("|").map(Number); FORM.op[a].o.splice(b, 1); formProduto(FORM); return; }
   if (t.id === "gpzSalva") { salvaPizza(); return; }
   if (t.id === "gadNovo") { leAd(); ADF.push(["", 0]); desenhaAd(); return; }
   if (d.gaddel) { leAd(); ADF.splice(+d.gaddel, 1); desenhaAd(); return; }
@@ -711,4 +887,6 @@ document.addEventListener("change", async e => {
 });
 /* os nomes editados já aparecem em "Itens do dia" logo que o painel abre */
 setTimeout(() => { ligaCardapio(); carregaBase().then(atualizaCatPainel).catch(() => {}); }, 1200);
+/* mesas do salão (➕/✕ e bloqueio da mesa até o pagamento) */
+if (typeof ligaMesas === "function") ligaMesas(API);
 })();

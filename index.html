@@ -49,6 +49,8 @@ body.longe .logo img{animation-play-state:paused}
 #aviso{display:none;max-width:560px;margin:14px auto 0;padding:12px 16px;border-radius:16px;background:#fdecec;border:1px solid #f6c2c7;color:#9f1239;font-weight:600;font-size:14px}
 .mesa{max-width:420px;margin:14px auto 0;padding:12px 16px;border-radius:18px;background:var(--red);color:#fff;box-shadow:0 10px 24px rgba(215,20,30,.25)}
 .mesa b{display:block;font-family:"Lilita One";font-weight:400;font-size:26px;line-height:1.1}.mesa small{opacity:.92;font-size:13px}
+ .mesa.lock{background:#1f2937;box-shadow:0 10px 24px rgba(0,0,0,.25)}.mesa.lock b{font-size:22px}.mesa.off{background:#6b7280}
+ .mesa button{margin-top:10px;padding:9px 14px;border-radius:12px;border:0;background:#fff;color:#1f2937;font-weight:800;font-size:14px;cursor:pointer}
 
 /* categorias */
 .bar{position:sticky;top:0;z-index:20;margin-top:14px;background:#fff7e8;border-bottom:1px solid var(--line);box-shadow:0 6px 14px -10px rgba(120,60,0,.25)}
@@ -197,6 +199,7 @@ footer b{color:var(--red2)}
 .trkz{display:block;margin-top:10px;text-align:center;padding:13px;border-radius:14px;background:#1fae5b;color:#fff;font-weight:800;text-decoration:none;font-size:14px;width:100%}
 .trkz.alt{background:var(--red)}
 .trkz.ed{background:#ea580c}
+.trkz.cx{background:#fff;color:#b91c1c;border:1.5px solid #f3b4b8}
 .altst{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:700;background:#fff1c2;color:#6a3a00;line-height:1.4}.altst.ok{background:#dcfce7;color:#14532d}.altst.no{background:#fee2e2;color:#7f1d1d}
 #altBar{position:fixed;left:50%;bottom:86px;z-index:40;transform:translate(-50%,240%);width:min(560px,calc(100% - 20px));display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:#1d0a08;color:#fff3d6;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .3s;font-size:13px;line-height:1.35}
 #altBar.on{transform:translate(-50%,0)}body.altm #trkBtn{display:none}#altBar b{color:#ffd54a}#altBar span{flex:1}#altBar button{flex:none;padding:9px 12px;border-radius:10px;background:#5a1418;color:#fff;font-weight:800;font-size:12.5px}
@@ -319,6 +322,7 @@ const DB = (() => {
       ouvir(id, cb) { return col.doc(id).onSnapshot(s => cb(s.exists ? s.data() : null), () => cb(null)); },
       ouvirHoje(cb, erro) { return col.where("dia", "==", hojeISO()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
       status(id, st) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now() }); },
+      cancelar(id) { return col.doc(id).update({ status: "cancelado", "hist.cancelado": Date.now(), canceladoPor: "cliente" }); },   /* cliente cancela (só até "em preparo": a regra do Firestore confere) */
       entrar(email, senha) { return firebase.auth().signInWithEmailAndPassword(email, senha); },
       sair() { return firebase.auth().signOut(); },
       logado(cb) { return firebase.auth().onAuthStateChanged(u => cb(!!u, u && u.email)); },
@@ -329,7 +333,7 @@ const DB = (() => {
   /* Firebase configurado mas a biblioteca não carregou (sem internet ou bloqueio): não finge que enviou */
   if (FIREBASE_CONFIG) {
     const falha = async () => { throw new Error("Firebase indisponível"); };
-    return { modo: "offline", criar: falha, status: falha, entrar: falha, sair: async () => {},
+    return { modo: "offline", criar: falha, status: falha, cancelar: falha, entrar: falha, sair: async () => {},
       ouvir(id, cb) { cb(null); return () => {}; }, ouvirHoje(cb, erro) { erro && erro(); return () => {}; }, logado(cb) { cb(false); return () => {}; },
       ouvirOff(cb) { cb({}); return () => {}; }, salvarOff: falha };
   }
@@ -347,6 +351,7 @@ const DB = (() => {
     ouvir(id, cb) { return sub(() => cb(ler().find(p => p.id === id) || null)); },
     ouvirHoje(cb) { return sub(() => cb(ler().filter(p => p.dia === hojeISO()))); },
     async status(id, st) { grava(ler().map(p => p.id === id ? { ...p, status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
+    async cancelar(id) { const p = ler().find(x => x.id === id); if (!p || !["recebido", "preparo"].includes(p.status)) throw new Error("nao pode"); grava(ler().map(x => x.id === id ? { ...x, status: "cancelado", canceladoPor: "cliente", hist: { ...x.hist, cancelado: Date.now() } } : x)); },
     async entrar(email, senha) { if (senha !== "1234") throw new Error("Senha incorreta"); ls.setItem(K + "_login", email || "demo"); },
     async sair() { ls.removeItem(K + "_login"); },
     logado(cb) { cb(!!ls.getItem(K + "_login"), ls.getItem(K + "_login")); return () => {}; },
@@ -399,7 +404,7 @@ const PZ=[
  ["Chocolate","Pizza doce: leite condensado, mussarela e chocolate ao leite.",40,45,50],
  ["Banana","Pizza doce: leite condensado, mussarela, banana pacovã e canela.",40,45,50]];
 const PZSEC="Sabores de Pizza", pzKey=n=>PZSEC+"|"+n;
-const SUCO=(n,a,b)=>({s:"suco",n:"Suco de "+n,p:[["500 ml",a],["1 litro",b]],g:[{t:"Adicional",o:[["Com leite",5]],min:0,max:1,h:"opcional"}]});
+const SUCO=(n,a,b)=>({s:"suco",n:"Suco de "+n,p:[["500 ml",a],["1 litro",b]],g:[{t:"Leite",o:[["Sem leite",0],["Com leite",5]],min:1,max:1}]});   /* o dono muda em Editar cardápio › Suco com leite */
 const ITENS=[
  CB("Combo Detone: 2 X-Salada",20,"2 X-Saladas por R$ 20,00. Turbine com Refri 1L + Batata-frita 200 g por + R$ 15,00.",{g:[TURB("Refri 1L + Batata-frita 200 g",15)]}),
  CB("Combo Artesanal: 1 X-Salada Artesanal + Batata-frita + Bebida",25,"1 X-Salada Artesanal, batata-frita e bebida. Turbine com mais batata-frita 100 g por + R$ 1,00.",{g:[TURB("Batata-frita 100 g",1)]}),
@@ -446,7 +451,7 @@ const ITENS=[
  ...[["Refrigerante KS",5],["Refrigerante lata",6],["Refrigerante 1 litro",8],["Refrigerante 1,5 litro",10],["Refrigerante 2 litros",15],["Água pequena",3],["Água grande",5]].map(([n,v])=>({s:"refri",n,p:[["",v]]}))
 ];
 const SECOES=[["combo","Combos e Promoções","Mais lanche por menos. Diga o sabor do refrigerante nas observações.","burger"],["sand","Sanduíches","Feitos na hora. Toque para colocar adicionais.","burger"],["pizza","Pizzas","Média 6 fatias · Grande 8 · Família 12","pizza"],["batata","Batata Frita","","batata"],
- ["refeicao","Refeições / Grelhados","Acompanham arroz, salada, batata frita, feijão e farofa.",""],["sopa","Sopas","",""],["suco","Sucos","500 ml ou 1 litro · adicional de leite R$ 5,00","sucos"],
+ ["refeicao","Refeições / Grelhados","Acompanham arroz, salada, batata frita, feijão e farofa.",""],["sopa","Sopas","",""],["suco","Sucos","500 ml ou 1 litro · com ou sem leite","sucos"],
  ["vita","Vitaminas","Banana, abacate, mamão, mista e guaraná em pó.",""],["salada","Salada de Frutas","",""],["refri","Refrigerantes e Água","Diga o sabor do refrigerante nas observações.","refri"]];
 const EMO={refeicao:"🍽️",sopa:"🍲",vita:"🥤",salada:"🍓"};
 
@@ -485,10 +490,32 @@ function render(){ ITENS.forEach(it=>it.off=!!OFF[it.key]); let h="";
   $("#cats").innerHTML=SECOES.filter(([k])=>$("#s-"+k)).map(([k,t])=>`<button class="cat" data-go="${k}">${t}</button>`).join("");
   obsCats(); revela(); }
 
+/* ============ 🔒 mesa: só vale um pedido por mesa até a conta ser paga ============
+   O painel avisa quais mesas estão ocupadas (config/mesas › ocupadas). Este celular também lembra o próprio pedido de mesa. */
+const nMesa=v=>{ const s=String(v??"").trim().replace(/^mesa\s*/i,""); return /^\d+$/.test(s)?String(+s):s.toUpperCase(); };
+let MCFG=null, MEU=null, MEUoff=null;
+function ouvirMeu(){ MEUoff&&MEUoff(); MEUoff=null; MEU=null; const m=lsG("paiva_mesa"); if(!m||!m.id||Date.now()-(m.t||0)>16*36e5) return;
+  MEUoff=DB.ouvir(m.id,p=>{ MEU=p?{...p,id:p.id||m.id,_k:m.mesa}:null; mesaTela(); }); }
+function mesaExiste(k){ k=nMesa(k); const l=MCFG&&Array.isArray(MCFG.lista)?MCFG.lista.map(String):null; return !k||!l||l.includes(k); }
+function mesaBloq(k){ k=nMesa(k); if(!k) return null;
+  if(MEU&&MEU._k===k&&MEU.status!=="cancelado"&&!MEU.mesaLib) return {meu:true,num:MEU.num,id:MEU.id};
+  const o=MCFG&&MCFG.ocupadas&&MCFG.ocupadas[k]; if(!o) return null;
+  const m=lsG("paiva_mesa"), meu=!!(m&&m.id===o.id); if(meu&&MEU&&(MEU.status==="cancelado"||MEU.mesaLib)) return null;
+  return {meu,num:o.num,id:o.id}; }
+const mesaAtual=()=>MOD==="mesa"?(($("#fMesa")&&$("#fMesa").value)||MESA):"";
+function mesaTela(soBanner){ const el=$("#mesaB"); if(!el) return;
+  if(!MESA) el.innerHTML="";
+  else if(!mesaExiste(MESA)) el.innerHTML=`<div class="mesa off"><b>Mesa ${esc(MESA)}</b><small>Esta mesa não está cadastrada. Chame o atendente para fazer o seu pedido.</small></div>`;
+  else { const b=mesaBloq(MESA);
+    el.innerHTML=!b?`<div class="mesa"><b>Mesa ${esc(MESA)}</b><small>Escolha à vontade: o pedido vai direto para a cozinha com o número da sua mesa.</small></div>`
+      :b.meu?`<div class="mesa lock"><b>🔒 Mesa ${esc(MESA)} · pedido #${esc(b.num||"")}</b><small>O seu pedido já foi para a cozinha. Só vale um pedido por mesa: para acrescentar ou tirar alguma coisa, chame o atendente, que ele muda o seu pedido.</small><br><button id="mesaTrk">Acompanhar meu pedido</button></div>`
+      :`<div class="mesa lock"><b>🔒 Mesa ${esc(MESA)} com comanda aberta</b><small>Esta mesa já tem um pedido em andamento. Só vale um pedido por mesa: para pedir mais alguma coisa, chame o atendente. A mesa libera depois que a conta for paga.</small></div>`; }
+  if(!soBanner) desenha(); }
+
 /* ============ status da loja ============ */
 function status(){ ABERTO=!FECHADO; $("#stP").classList.toggle("off",!ABERTO); $("#stT").textContent=ABERTO?"Aberto agora":"Fechado agora";
   $("#zapTop").style.display=CONFIG.whatsapp?"":"none"; $("#zapTop").href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Olá, Lanche Paiva! 🍔")}`;
-  $("#mesaB").innerHTML=MESA?`<div class="mesa"><b>Mesa ${esc(MESA)}</b><small>Escolha à vontade: o pedido vai direto para a cozinha com o número da sua mesa.</small></div>`:"";
+  mesaTela(true);
   $("#aviso").innerHTML=ABERTO?"":"🔒 <b>Estamos fechados no momento.</b> Você pode olhar o cardápio e montar o pedido; o envio volta assim que abrirmos."; $("#aviso").style.display=ABERTO?"none":"block"; desenha(); }
 
 /* ============ escolher um item ============ */
@@ -528,7 +555,8 @@ function desenha(){ CART=CART.filter(l=>l.alt?!!ALT:ITENS.some(i=>i.id===l.id));
   $("#fab").classList.toggle("show",CART.length>0); $("#fN").textContent=n; $("#fT").textContent=R(sub); $("#fS").textContent=`${n} ${n===1?"item":"itens"}`;
   $("#lista").innerHTML=CART.map((l,i)=>`<div class="li"><div class="i"><b>${esc(l.n)}</b>${l.det.map(d=>`<small>${esc(d)}</small>`).join("")}<span class="v">${R(l.p*l.q)}</span></div><div class="stp"><button data-cq="${i}|-1" aria-label="Menos">−</button><span>${l.q}</span><button data-cq="${i}|1" aria-label="Mais">+</button></div></div>`).join("")||`<p class="hint" style="padding:16px">Seu pedido está vazio.</p>`;
   $("#tot").textContent=R(sub); window.EDICOES&&EDICOES.mostraTaxa(sub,MOD); document.body.classList.toggle("temcart",CART.length>0);
-  const b=$("#bSend"); if(!ENVIANDO){ b.disabled=ALT?!CART.length:(!ABERTO||!CART.length); b.lastElementChild.textContent=ALT?"Enviar alteração":ABERTO?"Enviar pedido":"🔒 Fechado no momento"; }
+  const b=$("#bSend"); if(!ENVIANDO){ b.disabled=ALT?!CART.length:(!ABERTO||!CART.length); b.lastElementChild.textContent=ALT?"Enviar alteração":ABERTO?"Enviar pedido":"🔒 Fechado no momento";
+    const mk=!ALT&&mesaAtual(); if(mk&&(mesaBloq(mk)||!mesaExiste(mk))){ b.disabled=true; b.lastElementChild.textContent=mesaExiste(mk)?"🔒 Mesa com comanda aberta":"Mesa não cadastrada"; } }
   if(!CART.length&&$("#mC").classList.contains("on")) fecha(); }
 function desenhaEnd(){ $$("[data-mod]").forEach(b=>b.classList.toggle("on",b.dataset.mod===MOD)); $("#bxEnt").classList.toggle("on",MOD==="entrega"); $("#bxRet").classList.toggle("on",MOD==="retirada");
   $("#bxMesa").classList.toggle("on",MOD==="mesa"); $("#bxTel").style.display=MOD==="mesa"?"none":""; $(".save").style.display=MOD==="mesa"?"none":"";
@@ -554,6 +582,9 @@ function coleta(){ const v=id=>$(id).value.trim(); const d={nome:v("#fNome"),tel
   if(MOD==="mesa") f(d.mesa,"número da mesa","#fMesa"); else f(d.tel.replace(/\D/g,"").length>=10,"WhatsApp com DDD","#fTel");
   if(MOD==="entrega"){ f(d.rua,"rua","#fRua"); f(d.num,"número","#fNum"); f(d.bairro,"bairro","#fBairro"); }
   if(falta.length){ er.textContent="Preencha: "+falta.join(", ")+"."; er.style.display="block"; $(foco).focus(); return null; }
+  if(MOD==="mesa"){ const k=nMesa(d.mesa), bq=mesaBloq(k);
+    if(!mesaExiste(k)){ er.textContent=`A mesa ${k} não está cadastrada. Confira o número com o atendente.`; er.style.display="block"; $("#fMesa").focus(); return null; }
+    if(bq){ er.textContent=bq.meu?`Você já fez o pedido da mesa ${k} (#${bq.num||""}). Só vale um pedido por mesa: para acrescentar itens, chame o atendente.`:`A mesa ${k} já tem uma comanda aberta. Só vale um pedido por mesa: chame o atendente para acrescentar no pedido da mesa.`; er.style.display="block"; return null; } }
   if(!ABERTO){ er.textContent="Estamos fechados no momento. O envio volta assim que abrirmos."; er.style.display="block"; return null; }
   er.style.display="none";
   if(MOD!=="mesa"){ if($("#fSave").checked) lsS("paiva_perfil",{nome:d.nome,tel:d.tel,mod:MOD,rua:d.rua,num:d.num,bairro:d.bairro,comp:d.comp,ref:d.ref,pag:PAG,save:true}); else lsS("paiva_perfil",{save:false}); }
@@ -567,7 +598,7 @@ async function enviar(){ if(ENVIANDO||!CART.length) return; const d=coleta(); if
     itens:CART.map(l=>({n:l.n, det:l.det, q:l.q, p:l.p})), subtotal:sub, taxa:TX, total:Math.round((sub+TX)*100)/100, pag:PAG, troco:d.troco, obs:d.obs };
   const b=$("#bSend"); ENVIANDO=true; b.disabled=true; b.firstElementChild.className="sp"; b.firstElementChild.textContent=""; b.lastElementChild.textContent="Enviando…";
   try{ const id=await Promise.race([DB.criar(ped),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]);
-    lsS("paiva_pedido",{id,num:ped.num}); CART=[]; lsS("paiva_cart2",CART); $("#fObs").value=""; limpaRasc(); ENVIANDO=false; fecha(); render(); desenha(); confete(); acompanhar(id,true); }
+    lsS("paiva_pedido",{id,num:ped.num}); if(MOD==="mesa"){ lsS("paiva_mesa",{mesa:nMesa(d.mesa),id,t:agora}); ouvirMeu(); } CART=[]; lsS("paiva_cart2",CART); $("#fObs").value=""; limpaRasc(); ENVIANDO=false; fecha(); render(); desenha(); confete(); acompanhar(id,true); }
   catch(e){ ENVIANDO=false; const er=$("#err"); er.textContent=CONFIG.whatsapp?"Não foi possível enviar agora (sem internet?). Tente de novo ou envie pelo WhatsApp.":"Não foi possível enviar agora (sem internet?). Tente de novo em instantes."; er.style.display="block"; $("#bZap").style.display=CONFIG.whatsapp?"block":"none"; }
   finally{ b.firstElementChild.className="ic"; b.firstElementChild.textContent="✓"; desenha(); } }
 function enviarZap(){ const d=coleta(); if(!d) return; const sub=CART.reduce((a,l)=>a+l.p*l.q,0);
@@ -586,7 +617,7 @@ function bipT(){ try{ const a=window._ac=window._ac||new (window.AudioContext||w
 function desenhaTrk(){ const p=TRK, bt=$("#trkBtn"); if(!p){ bt.classList.remove("show"); return; }
   const fim=p.status==="entregue"||p.status==="cancelado", et=ETAPAS(p.modo), at=et.indexOf(p.status), st=STATUS[p.status]||STATUS.recebido;
   const lab=k=>k==="pronto"?(p.modo==="mesa"?"Pronto! O garçom já vai servir":p.modo==="balcao"?"Pronto para retirar":"Pedido pronto"):k==="entregue"?(p.modo==="mesa"?"Servido na mesa":p.modo==="balcao"?"Retirado":"Entregue"):STATUS[k].t;
-  const sub=k=>k==="preparo"?"A cozinha já está preparando o seu pedido.":k==="pronto"?(p.modo==="mesa"?"O garçom já está indo servir a sua mesa.":p.modo==="balcao"?"Pode vir buscar no balcão.":STATUS[k].d):STATUS[k].d;
+  const sub=k=>k==="cancelado"&&p.canceladoPor==="cliente"?"Você cancelou este pedido.":k==="preparo"?"A cozinha já está preparando o seu pedido.":k==="pronto"?(p.modo==="mesa"?"O garçom já está indo servir a sua mesa.":p.modo==="balcao"?"Pode vir buscar no balcão.":STATUS[k].d):STATUS[k].d;
   if(ultSt&&ultSt!==p.status){ toast(st.i+" "+lab(p.status)); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
   ultSt=p.status;
   bt.classList.toggle("show",!fim); bt.classList.toggle("ok",p.status!=="recebido"); $("#trkBtnT").textContent=`${st.i} Pedido #${p.num} · ${lab(p.status)}`;
@@ -595,7 +626,7 @@ function desenhaTrk(){ const p=TRK, bt=$("#trkBtn"); if(!p){ bt.classList.remove
    ${p.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at?"done":i===at?"cur":""}"><span class="b">${i<at?"✓":STATUS[k].i}</span><span class="tx"><b>${lab(k)}</b><small>${p.hist&&p.hist[k]?hm(p.hist[k]):i===at+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
    ${!fim?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Pode deixar aberta.</div>`:""}${altHtml(p)}
    <div class="trkr"><b>Resumo${p.modo==="mesa"?` · Mesa ${esc(p.mesa)}`:""}</b>${p.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<br><small style="margin:0">${i.det.map(esc).join(" · ")}</small>`:""}</span><span>${R(i.p*i.q)}</span></div>`).join("")}
-    ${p.taxa?`<div><span>🛵 Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}<div class="t"><span>Total</span><span>${R(p.total)}</span></div><small>💳 ${esc(p.pag)}${p.end?` · 🛵 ${esc(p.end.bairro)}`:p.modo==="mesa"?" · 🍽️ Mesa":" · 🏃 Retirada"}</small></div>
+    ${p.taxa?`<div><span>🛵 Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}${+p.desconto>0?`<div><span>🏷️ Desconto</span><span>− ${R(p.desconto)}</span></div>`:""}<div class="t"><span>Total</span><span>${R(p.total)}</span></div><small>💳 ${esc(p.pag)}${p.end?` · 🛵 ${esc(p.end.bairro)}`:p.modo==="mesa"?" · 🍽️ Mesa":" · 🏃 Retirada"}</small></div>
    ${CONFIG.whatsapp?`<a class="trkz" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Sobre o meu pedido #${p.num} (${p.cliente.nome}).`)}">💬 Falar com o Paiva no WhatsApp</a>`:""}
    ${fim?`<button class="trkz alt" id="trkFim">Fazer um novo pedido</button>`:""}`; }
 
@@ -608,8 +639,14 @@ function altHtml(p){ const s=lsG("paiva_alt"), meu=s&&s.id===p.id&&ALTR&&ALTR.id
     :meu==="recusada"?`<div class="altst no">❌ A loja não aceitou a alteração.${CONFIG.whatsapp?" Se precisar, fale com a gente no WhatsApp.":""}</div>`
     :p.hist&&p.hist.alterado?`<div class="altst ok">✏️ Seu pedido foi alterado às ${hm(p.hist.alterado)}.</div>`:"";
   const pode=ALT_OK.includes(p.status)&&meu!=="pendente";
-  return st+(pode?`<button class="trkz ed" id="trkAlt">✏️ Alterar meu pedido</button>`:""); }
-function iniciaAlt(){ const p=TRK; if(!p||!ALT_OK.includes(p.status)){ toast("Este pedido não pode mais ser alterado"); return; } ALT={id:p.id,num:p.num,p};
+  /* pedido de mesa: só o dono muda pelo painel (uma comanda por mesa) */
+  return st+(pode?(p.modo==="mesa"?`<div class="altst">🍽️ Para acrescentar ou tirar itens do pedido da mesa, chame o atendente: ele muda o seu pedido.</div>`:`<button class="trkz ed" id="trkAlt">✏️ Alterar meu pedido</button>`)+`<button class="trkz cx" id="trkCanc">✕ Cancelar meu pedido</button>`:""); }
+/* cliente cancela: só enquanto o pedido está recebido ou em preparo */
+async function cancelaCli(b){ const p=TRK; if(!p||!ALT_OK.includes(p.status)){ toast("Este pedido não pode mais ser cancelado por aqui"); return; }
+  if(!confirm(`Cancelar o pedido #${p.num}?`)) return; b.disabled=true; b.textContent="Cancelando…";
+  try{ await Promise.race([DB.cancelar(p.id),new Promise((_,r)=>setTimeout(()=>r(new Error("tempo")),15000))]); toast("❌ Pedido cancelado"); }
+  catch(e){ b.disabled=false; b.textContent="✕ Cancelar meu pedido"; toast(CONFIG.whatsapp?"Não deu para cancelar por aqui. Fale com a loja no WhatsApp.":"Não deu para cancelar agora. Tente de novo."); } }
+function iniciaAlt(){ const p=TRK; if(!p||!ALT_OK.includes(p.status)){ toast("Este pedido não pode mais ser alterado"); return; } if(p.modo==="mesa"){ toast("Pedido de mesa: chame o atendente para mudar"); return; } ALT={id:p.id,num:p.num,p};
   CART=p.itens.map((x,i)=>({k:"alt"+i,id:idDoItem(x.n),n:x.n,p:x.p,det:(x.det||[]).slice(),q:x.q,alt:1})); lsS("paiva_cart2",CART);
   fecha(); render(); desenha(); desenhaAlt(); toast("✏️ Adicione ou tire itens e toque no carrinho para enviar"); }
 function sairAlt(){ ALT=null; CART=[]; lsS("paiva_cart2",CART); fecha(); render(); desenha(); desenhaAlt(); }
@@ -658,7 +695,8 @@ document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-cl
   if(d.pq){ SEL.obs=$("#pObs").value; SEL.q=Math.max(1,SEL.q+(+d.pq)); drawP(); return; }
   if(d.cq){ const [i,s]=d.cq.split("|").map(Number); CART[i].q+=s; if(CART[i].q<=0) CART.splice(i,1); lsS("paiva_cart2",CART); render(); desenha(); return; }
   if(d.mod){ MOD=d.mod; desenhaEnd(); desenhaPag(); return; } if(d.pag){ PAG=d.pag; desenhaPag(); return; }
-  if(t.id==="trkAlt"){ iniciaAlt(); return; } if(t.id==="altSair"){ sairAlt(); return; }
+  if(t.id==="mesaTrk"){ const id=(MEU&&MEU.id)||((lsG("paiva_mesa")||{}).id); if(id){ if(TRK&&TRK.id===id) abre("#mT"); else { lsS("paiva_pedido",{id,num:MEU&&MEU.num}); acompanhar(id,true); } } return; }
+  if(t.id==="trkAlt"){ iniciaAlt(); return; } if(t.id==="trkCanc"){ cancelaCli(t); return; } if(t.id==="altSair"){ sairAlt(); return; }
   if(t.id==="pAdd") addP(); if(t.id==="fab") abreC(); if(t.id==="bSend") (ALT?enviarAlt():enviar()); if(t.id==="bZap") enviarZap();
   if(t.id==="trkBtn"){ abre("#mT"); return; } if(t.id==="trkFim"){ lsS("paiva_pedido",null); TRKoff&&TRKoff(); TRK=null; desenhaTrk(); fecha(); return; }
   if(t.id==="bPix"){ navigator.clipboard?.writeText(CONFIG.pix).then(()=>toast("Chave Pix copiada ✔")); }
@@ -671,6 +709,9 @@ render(); status();
 try{ new IntersectionObserver(([e])=>document.body.classList.toggle("longe",!e.isIntersecting)).observe($(".hero")); }catch(e){}
 DB.ouvirLoja(o=>{ const f=o.aberto===false; if(f!==FECHADO){ const era=FECHADO; FECHADO=f; status(); if(era&&!f) toast("🟢 Abrimos! Já pode enviar o seu pedido"); } });
 DB.ouvirOff(o=>{ OFF=o||{}; const antes=CART.length; CART=CART.filter(l=>{ const it=ITENS.find(i=>i.id===l.id); return !(it&&OFF[it.key]) && !(it&&it.pz&&PZ.some(([n])=>OFF[pzKey(n)]&&l.det.some(d=>/^Sabor/.test(d)&&d.includes(n)))); }); if(CART.length!==antes){ lsS("paiva_cart2",CART); toast("Um item do seu pedido acabou hoje"); } render(); desenha(); });
+/* mesas: cadastradas e ocupadas (o painel atualiza na hora) */
+if(!/[?&]base=1/.test(location.search)&&window.EDICOES&&EDICOES.api&&EDICOES.api.ouvirMesas) EDICOES.api.ouvirMesas(d=>{ MCFG=d||null; mesaTela(); });
+ouvirMeu(); $("#fMesa").addEventListener("input",()=>desenha());
 (()=>{ const a=lsG("paiva_pedido"); if(a&&a.id) acompanhar(a.id,false); const s=lsG("paiva_alt"); if(a&&s&&s.req&&s.id===a.id) ouvirAlt(s.req); })();
 window.__cardapio={ITENS,SECOES,PZ,AD};
 }
