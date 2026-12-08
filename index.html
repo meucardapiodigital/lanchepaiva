@@ -305,7 +305,7 @@ const STATUS = {
   entregue: { t: "Entregue",            i: "🎉", d: "Bom apetite!" },
   cancelado:{ t: "Cancelado",           i: "❌", d: "Fale com a gente pelo WhatsApp." }
 };
-const ETAPAS = modo => modo === "entrega" ? ["recebido","preparo","pronto","saiu","entregue"] : ["recebido","preparo","pronto","entregue"];
+const ETAPAS = modo => modo === "entrega" || modo === "mesa" ? ["recebido","preparo","pronto","saiu","entregue"] : ["recebido","preparo","pronto","entregue"];
 const hojeISO = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Manaus"}).format(new Date());
 const novoNumero = () => String(Math.floor(1000 + Math.random()*9000));
 
@@ -615,15 +615,15 @@ const hm=t=>t?new Date(t).toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",
 function acompanhar(id,abrir){ TRKoff&&TRKoff(); ultSt=null; TRKoff=DB.ouvir(id,p=>{ TRK=p; desenhaTrk(); if(abrir&&p){ abrir=false; abre("#mT"); } }); }
 function bipT(){ try{ const a=window._ac=window._ac||new (window.AudioContext||window.webkitAudioContext)(), t=a.currentTime; [880,1320].forEach((f,i)=>{ const o=a.createOscillator(),g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001,t+i*.18); g.gain.exponentialRampToValueAtTime(.25,t+i*.18+.02); g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.3); o.start(t+i*.18); o.stop(t+i*.18+.32); }); }catch(e){} }
 function desenhaTrk(){ const p=TRK, bt=$("#trkBtn"); if(!p){ bt.classList.remove("show"); return; }
-  const fim=p.status==="entregue"||p.status==="cancelado", et=ETAPAS(p.modo), at=et.indexOf(p.status), st=STATUS[p.status]||STATUS.recebido;
-  const lab=k=>k==="pronto"?(p.modo==="mesa"?"Pronto! O garçom já vai servir":p.modo==="balcao"?"Pronto para retirar":"Pedido pronto"):k==="entregue"?(p.modo==="mesa"?"Servido na mesa":p.modo==="balcao"?"Retirado":"Entregue"):STATUS[k].t;
-  const sub=k=>k==="cancelado"&&p.canceladoPor==="cliente"?"Você cancelou este pedido.":k==="preparo"?"A cozinha já está preparando o seu pedido.":k==="pronto"?(p.modo==="mesa"?"O garçom já está indo servir a sua mesa.":p.modo==="balcao"?"Pode vir buscar no balcão.":STATUS[k].d):STATUS[k].d;
+  const fim=p.status==="entregue"||p.status==="cancelado", et=ETAPAS(p.modo), at=et.indexOf(p.status), st=p.modo==="mesa"&&p.status==="saiu"?{...STATUS.saiu,i:"🍽️"}:STATUS[p.status]||STATUS.recebido;
+  const lab=k=>k==="saiu"&&p.modo==="mesa"?"Indo para a sua mesa":k==="pronto"?(p.modo==="mesa"?"Pronto! O garçom já vai servir":p.modo==="balcao"?"Pronto para retirar":"Pedido pronto"):k==="entregue"?(p.modo==="mesa"?"Servido na mesa":p.modo==="balcao"?"Retirado":"Entregue"):STATUS[k].t;
+  const sub=k=>k==="saiu"&&p.modo==="mesa"?"O garçom está levando o seu pedido até a mesa.":k==="cancelado"&&p.canceladoPor==="cliente"?"Você cancelou este pedido.":k==="preparo"?"A cozinha já está preparando o seu pedido.":k==="pronto"?(p.modo==="mesa"?"O garçom já está indo servir a sua mesa.":p.modo==="balcao"?"Pode vir buscar no balcão.":STATUS[k].d):STATUS[k].d;
   if(ultSt&&ultSt!==p.status){ toast(st.i+" "+lab(p.status)); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
   ultSt=p.status;
   bt.classList.toggle("show",!fim); bt.classList.toggle("ok",p.status!=="recebido"); $("#trkBtnT").textContent=`${st.i} Pedido #${p.num} · ${lab(p.status)}`;
   $("#trkT").textContent=`Pedido #${p.num}`;
   $("#trkB").innerHTML=`<div class="trkh ${p.status}"><span class="ic">${st.i}</span><div><b>${lab(p.status)}</b><small>${sub(p.status)}</small></div></div>
-   ${p.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at?"done":i===at?"cur":""}"><span class="b">${i<at?"✓":STATUS[k].i}</span><span class="tx"><b>${lab(k)}</b><small>${p.hist&&p.hist[k]?hm(p.hist[k]):i===at+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
+   ${p.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at?"done":i===at?"cur":""}"><span class="b">${i<at?"✓":k==="saiu"&&p.modo==="mesa"?"🍽️":STATUS[k].i}</span><span class="tx"><b>${lab(k)}</b><small>${p.hist&&p.hist[k]?hm(p.hist[k]):i===at+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
    ${!fim?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Pode deixar aberta.</div>`:""}${altHtml(p)}
    <div class="trkr"><b>Resumo${p.modo==="mesa"?` · Mesa ${esc(p.mesa)}`:""}</b>${p.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<br><small style="margin:0">${i.det.map(esc).join(" · ")}</small>`:""}</span><span>${R(i.p*i.q)}</span></div>`).join("")}
     ${p.taxa?`<div><span>🛵 Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}${+p.desconto>0?`<div><span>🏷️ Desconto</span><span>− ${R(p.desconto)}</span></div>`:""}<div class="t"><span>Total</span><span>${R(p.total)}</span></div><small>💳 ${esc(p.pag)}${p.end?` · 🛵 ${esc(p.end.bairro)}`:p.modo==="mesa"?" · 🍽️ Mesa":" · 🏃 Retirada"}</small></div>
