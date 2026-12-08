@@ -598,6 +598,7 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
   <div id="edLista"></div>
   <div class="edadd"><input id="edBusca" placeholder="🔎 Adicionar item: digite o nome (ex.: x-bacon, refri, combo)" autocomplete="off"><div id="edRes"></div>
     <details class="edav"><summary>➕ Item avulso (nome e preço)</summary><div class="edavf"><input id="edAvN" placeholder="Nome do item"><input id="edAvP" inputmode="decimal" placeholder="Preço"><button id="edAvB">Adicionar</button></div></details></div>
+  <div class="cdsc on" id="edDescBx"><span>🏷️ Desconto para o cliente</span><input id="edDesc" type="text" inputmode="decimal" placeholder="Ex.: 5,00 ou 10%" autocomplete="off"><button id="edDescTira" type="button">Sem desconto</button><small id="edDescI">Digite o valor em reais (ex.: 5,00) ou a porcentagem (ex.: 10%) e toque em Salvar alteração.</small></div>
   <div class="edtot"><span>Novo total</span><b id="edTot">R$ 0,00</b></div><small id="edAntes" class="edan"></small>
   <div class="cpgr"><small></small><button id="edSalva">💾 Salvar alteração</button></div></div></div>
 <div id="mMoto" class="mdl"><div class="bx"><div class="mh"><h3 id="mmT">🛵 Motoboys</h3><button class="xx" data-fecha="mMoto" aria-label="Fechar">✕</button></div>
@@ -964,7 +965,7 @@ function extrasDe(i){ const l=[]; (i.det||[]).forEach(d=>{ const m=String(d).mat
 function partesValor(g,tot,n,gt){ return rateia(tot,Array(n).fill(1)).map((v,j)=>({l:`Parte ${j+1} de ${n}`,d:"valor dividido em partes iguais",v,sel:false,pago:false,g,gt:j===0?{...gt,np:n}:null})); }
 function mudaPartes(gg,n){ const ini=CALC.u.findIndex(x=>x.g===gg), grp=CALC.u.filter(x=>x.g===gg); if(ini<0) return;
   const gt=grp[0].gt; if(gt.orig&&n<2){ CALC.u.splice(ini,grp.length,{...gt.orig,sel:false,pago:false}); return; }
-  n=Math.max(1,Math.min(20,n)); CALC.u.splice(ini,grp.length,...partesValor(gg,gt.v,n,gt)); }
+  n=Math.max(1,Math.min(20,n)); const tv=Math.round(grp.reduce((a,x)=>a+x.v,0)*100)/100; CALC.u.splice(ini,grp.length,...partesValor(gg,tv,n,{...gt,v:tv}).map(x=>gt.v0!=null?{...x,v0:Math.round(gt.v0/n*100)/100}:x)); }
 const numBR=v=>{ const x=parseFloat(String(v||"").replace(/[^\d,.]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",",".")); return isFinite(x)?x:0; };
 function abreCalc(p){ const u=[]; let g=0; p.itens.forEach(i=>{ const pc=ehCombo(i)?partesCombo(i):null;
     for(let k=0;k<i.q;k++){ const tag=i.q>1?` (${k+1} de ${i.q})`:"";
@@ -976,7 +977,9 @@ function abreCalc(p){ const u=[]; let g=0; p.itens.forEach(i=>{ const pc=ehCombo
   if(p.taxa) u.push({l:"Taxa de entrega",d:"",v:+p.taxa,sel:false,pago:false});
   /* 🏷️ desconto: reparte o desconto em todos os itens, proporcional ao valor de cada um (a divisão da conta continua fechando certinho) */
   const dsc=+p.desconto||0; if(dsc>0&&u.length){ const s=u.reduce((a,x)=>a+x.v,0), c=Math.round(Math.max(0,s-dsc)*100), w=u.map(x=>x.v); let r=c;
-    u.forEach((x,i)=>{ const v=i===u.length-1?r:Math.round(s>0?c*w[i]/s:c/u.length); r-=v; x.v0=x.v; x.v=v/100; }); }
+    u.forEach((x,i)=>{ const v=i===u.length-1?r:Math.round(s>0?c*w[i]/s:c/u.length); r-=v; x.v0=x.v; x.v=v/100; });
+    /* combos: o valor do combo (usado ao mudar as partes ou pagar por uma pessoa) também passa a ser o valor com desconto */
+    u.forEach(x=>{ if(!x.gt) return; const gv=Math.round(u.filter(y=>y.g===x.g).reduce((a,y)=>a+y.v,0)*100)/100; x.gt={...x.gt,v0:x.gt.v,v:gv}; if(x.gt.orig) x.gt.orig={...x.gt.orig,v0:x.gt.orig.v,v:gv}; }); }
   $("#cDInfo").innerHTML=dsc>0?`<div class="cdinfo">🏷️ Desconto de ${R(dsc)} aplicado · total era ${R((+p.subtotal||0)+(+p.taxa||0))}, ficou ${R(p.total)}</div>`:"";
   $("#cDescBx").classList.remove("on"); $("#cDescV").value=dsc>0?R2c(dsc):"";
   CALC={p,u,pes:1,fp:"",gmax:g,pg:Array.isArray(p.pagamentos)?p.pagamentos.slice():[]};
@@ -986,7 +989,7 @@ function abreCalc(p){ const u=[]; let g=0; p.itens.forEach(i=>{ const pc=ehCombo
   CALC.pg.forEach(x=>(x.idx||[]).forEach(i=>{ if(CALC.u[i]) CALC.u[i].pago=true; }));
   $("#cRec").value=""; $("#cNum").textContent=p.num; desenhaCalc(); $("#mCalc").classList.add("on"); }
 function desenhaCalc(){ const c=CALC, soma=f=>c.u.filter(f).reduce((a,x)=>a+x.v,0), tot=soma(()=>true), sel=soma(x=>x.sel), pago=soma(x=>x.pago), falta=tot-pago;
-  $("#cLista").innerHTML=c.u.map((x,i)=>`${x.gt?`<div class="cgr"><span class="cn"><b>${x.gt.orig?"➗":"🍔"} ${esc(x.gt.n)} · ${R(x.gt.v)}</b>${x.gt.d?`<small>${esc(x.gt.d)}</small>`:""}</span><span class="cst"><button data-cgp="${x.g}|-1" aria-label="Menos uma parte">−</button><b>${x.gt.np}</b><button data-cgp="${x.g}|1" aria-label="Mais uma parte">+</button></span><button data-cg="${x.g}">${x.gt.orig?"☑️ Todas":"☑️ Combo todo"}</button></div>`:""}<label class="cu${x.g?" cuc":""}${x.pago?" pg":""}${x.sel?" on":""}"><input type="checkbox" data-cu="${i}"${x.sel?" checked":""}${x.pago?" disabled":""}><span class="cn"><b>${esc(x.l)}</b>${x.d?`<small>${esc(x.d)}</small>`:""}</span><span class="cv">${(x.pago?"pago ✔ ":"")+(x.v0!=null&&Math.abs(x.v0-x.v)>0.004?`<s>${R(x.v0)}</s>`:"")+R(x.v)}</span>${!x.g&&!x.pago?`<button class="cdv" data-cdv="${i}" title="Dividir este item em partes" aria-label="Dividir ${esc(x.l)}">÷</button>`:""}</label>`).join("");
+  $("#cLista").innerHTML=c.u.map((x,i)=>`${x.gt?`<div class="cgr"><span class="cn"><b>${x.gt.orig?"➗":"🍔"} ${esc(x.gt.n)} · ${x.gt.v0!=null&&Math.abs(x.gt.v0-x.gt.v)>0.004?`<s>${R(x.gt.v0)}</s> `:""}${R(x.gt.v)}</b>${x.gt.d?`<small>${esc(x.gt.d)}</small>`:""}</span><span class="cst"><button data-cgp="${x.g}|-1" aria-label="Menos uma parte">−</button><b>${x.gt.np}</b><button data-cgp="${x.g}|1" aria-label="Mais uma parte">+</button></span><button data-cg="${x.g}">${x.gt.orig?"☑️ Todas":"☑️ Combo todo"}</button></div>`:""}<label class="cu${x.g?" cuc":""}${x.pago?" pg":""}${x.sel?" on":""}"><input type="checkbox" data-cu="${i}"${x.sel?" checked":""}${x.pago?" disabled":""}><span class="cn"><b>${esc(x.l)}</b>${x.d?`<small>${esc(x.d)}</small>`:""}</span><span class="cv">${(x.pago?"pago ✔ ":"")+(x.v0!=null&&Math.abs(x.v0-x.v)>0.004?`<s>${R(x.v0)}</s>`:"")+R(x.v)}</span>${!x.g&&!x.pago?`<button class="cdv" data-cdv="${i}" title="Dividir este item em partes" aria-label="Dividir ${esc(x.l)}">÷</button>`:""}</label>`).join("");
   const base=sel||falta;
   $("#cSel").textContent=R(sel); $("#cFalta").textContent=R(falta); $("#cTot").innerHTML=R(tot)+(+c.p.desconto>0?`<small>com 🏷️ − ${R(c.p.desconto)}</small>`:""); $("#cPes").textContent=c.pes;
   $("#cBase").textContent=sel?"Dividir o selecionado por":"Dividir o que falta por"; $("#cCada").textContent=R(base/c.pes);
@@ -1021,7 +1024,7 @@ document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closes
   if(id==="bZapApp") abreZap("",""); if(id==="zapWeb") zapWeb(); if(id==="zapX"){ clearTimeout(zapT); $("#zapFb").classList.remove("on"); }
   if(id==="zapSempreWeb"){ mudaZM("web"); zapWeb(); }
   const zm=e.target.closest&&e.target.closest("[data-zm]"); if(zm) mudaZM(zm.dataset.zm); });
-document.addEventListener("input",e=>{ if(e.target.id==="cRec"&&CALC) desenhaCalc(); if(e.target.id==="edBusca"&&ED) desenhaEd(); });
+document.addEventListener("input",e=>{ if(e.target.id==="cRec"&&CALC) desenhaCalc(); if((e.target.id==="edBusca"||e.target.id==="edDesc")&&ED) desenhaEd(); });
 document.addEventListener("change",e=>{ const i=e.target.dataset&&e.target.dataset.cu; if(i!=null&&CALC){ CALC.u[+i].sel=e.target.checked; desenhaCalc(); } });
 $("#cTodos").onclick=()=>{ CALC.u.forEach(x=>{ if(!x.pago) x.sel=true; }); desenhaCalc(); };
 $("#cLimpa").onclick=()=>{ CALC.u.forEach(x=>x.sel=false); desenhaCalc(); };
@@ -1057,21 +1060,26 @@ let ED=null;
 const TAMS={"Pizzas":["Média","Grande","Família"],"Batata Frita":["100 g","300 g","500 g"],"Sucos":["500 ml","1 litro"],"Vitaminas":["500 ml","1 litro"],"Salada de Frutas":["300 ml","500 ml"]};
 function abreEd(p){ if(!p) return; ED={p,itens:p.itens.map(i=>({n:i.n,det:(i.det||[]).slice(),q:i.q,p:i.p}))}; $("#eNumP").textContent=p.num;
   $("#edAviso").textContent=["pronto","saiu","entregue"].includes(p.status)?`ℹ️ Este pedido já está ${p.status==="entregue"?"finalizado":STATUS[p.status].t.toLowerCase()}. A alteração vale para o fechamento e o faturamento; ele continua na mesma etapa.`:"";
-  $("#edBusca").value=""; $("#edAvN").value=""; $("#edAvP").value=""; desenhaEd(); $("#mEd").classList.add("on"); }
-function desenhaEd(){ const e=ED, sub=e.itens.reduce((a,i)=>a+i.p*i.q,0), tot=sub+(+e.p.taxa||0);
+  $("#edBusca").value=""; $("#edAvN").value=""; $("#edAvP").value=""; $("#edDesc").value=+p.desconto>0?R2c(+p.desconto):""; desenhaEd(); $("#mEd").classList.add("on"); }
+/* 🏷️ desconto digitado no ✏️ Editar: valor em reais ou porcentagem do total */
+function descEd(bruto){ const txt=String($("#edDesc").value||"").trim(); if(!txt) return 0; const d=/%/.test(txt)?Math.round(bruto*numBR(txt.replace("%",""))/100*100)/100:Math.round(numBR(txt)*100)/100; return d>0?d:0; }
+function desenhaEd(){ const e=ED, sub=e.itens.reduce((a,i)=>a+i.p*i.q,0), bruto=Math.round((sub+(+e.p.taxa||0))*100)/100, dsc=descEd(bruto), tot=Math.max(0,bruto-dsc);
+  $("#edDescI").innerHTML=dsc>0?(dsc>=bruto?`<b style="color:#ef4444">O desconto não pode ser igual ou maior que o total (${R(bruto)}).</b>`:`<b style="color:#22c55e">Total ${R(bruto)} − desconto ${R(dsc)} = ${R(tot)}</b>`):"Digite o valor em reais (ex.: 5,00) ou a porcentagem (ex.: 10%) e toque em Salvar alteração.";
   $("#edLista").innerHTML=e.itens.map((i,k)=>`<div class="edi"><span class="cn"><b>${esc(i.n)}</b>${(i.det||[]).length?`<small>${esc(i.det.join(" · "))}</small>`:""}<small>${R(i.p)} cada</small></span><span class="cst"><button data-eq="${k}|-1" aria-label="Menos um">−</button><b>${i.q}</b><button data-eq="${k}|1" aria-label="Mais um">+</button></span><span class="cv">${R(i.p*i.q)}</span><button class="mmDel" data-edel="${k}" title="Tirar item" aria-label="Tirar ${esc(i.n)}">🗑️</button></div>`).join("")||`<div class="vazio">O pedido ficou sem itens. Adicione abaixo.</div>`;
   const q=nk($("#edBusca").value);
   $("#edRes").innerHTML=q.length<2?"":CATALOGO.itens.filter(x=>x.cat!=="Sabores de Pizza"&&(nk(x.nome).includes(q)||nk(x.cat).includes(q))).slice(0,8).map(x=>{ const ps=String(x.preco).split("/").map(numBR), tm=TAMS[x.cat]||[], off=OFFP[x.key];
     return `<div class="edr${off?" off":""}"><span><b>${esc(x.nome)}</b><small>${esc(x.cat)}${off?" · esgotado hoje":""}</small></span><span class="edps">${ps.map((v,j)=>`<button data-eadd="${esc(x.key)}|${j}">+ ${ps.length>1?esc(tm[j]||"Opção "+(j+1))+" ":""}${R(v)}</button>`).join("")}</span></div>`; }).join("")||`<div class="vazio">Nada encontrado. Use “Item avulso”.</div>`;
   $("#edTot").textContent=R(tot); const df=tot-e.p.total;
   $("#edAntes").textContent=Math.abs(df)>0.004?`Antes: ${R(e.p.total)} · diferença ${df>0?"+":"−"} ${R(Math.abs(df))}`:"Sem mudança no valor";
-  $("#edSalva").disabled=!e.itens.length; }
+  $("#edSalva").disabled=!e.itens.length||(dsc>0&&dsc>=bruto); }
 function addEd(n,v,det){ const ex=ED.itens.find(i=>i.n===n&&i.p===v&&(i.det||[]).join("|")===det.join("|")); if(ex) ex.q++; else ED.itens.push({n,det,q:1,p:v}); toastS("➕ "+n+" adicionado",1400); desenhaEd(); }
-async function salvaEd(){ const e=ED, p=e.p, sub=Math.round(e.itens.reduce((a,i)=>a+i.p*i.q,0)*100)/100, total=Math.round(Math.max(0,sub+(+p.taxa||0)-(+p.desconto||0))*100)/100;
+async function salvaEd(){ const e=ED, p=e.p, sub=Math.round(e.itens.reduce((a,i)=>a+i.p*i.q,0)*100)/100, bruto=Math.round((sub+(+p.taxa||0))*100)/100, desconto=descEd(bruto), total=Math.round(Math.max(0,bruto-desconto)*100)/100;
+  if(desconto>=bruto&&desconto>0){ alert(`O desconto (${R(desconto)}) não pode ser igual ou maior que o total do pedido (${R(bruto)}).`); return; }
+  const mudouD=Math.abs(desconto-(+p.desconto||0))>0.004;
   if((p.pagamentos||[]).length&&!confirm("Este pedido já tem pagamentos registrados na divisão da conta. Ao alterar, a divisão recomeça. Continuar?")) return;
   const now=Date.now(), itens=e.itens.map(i=>({n:i.n,det:i.det||[],q:i.q,p:i.p})), b=$("#edSalva"); b.disabled=true;
-  try{ await DB.atualizar(p.id,{itens,subtotal:sub,total,"hist.alterado":now,alteracoes:(p.alteracoes||0)+1,pagamentos:[]});
-    Object.assign(p,{itens,subtotal:sub,total,alteracoes:(p.alteracoes||0)+1,pagamentos:[],hist:{...(p.hist||{}),alterado:now}}); fechaM("mEd"); ED=null; desenha();
+  try{ await DB.atualizar(p.id,{itens,subtotal:sub,total,desconto,"hist.alterado":now,...(mudouD?{"hist.desconto":now}:{}),alteracoes:(p.alteracoes||0)+1,pagamentos:[]});
+    Object.assign(p,{itens,subtotal:sub,total,desconto,alteracoes:(p.alteracoes||0)+1,pagamentos:[],hist:{...(p.hist||{}),alterado:now,...(mudouD?{desconto:now}:{})}}); fechaM("mEd"); ED=null; desenha();
     try{ if(VIEW==="hist") desenhaHist(); if(VIEW==="moto") desenhaMoto(); if($("#mMesa").classList.contains("on")) desenhaMesaM(); desenhaMesas(); }catch(x){}
     toastS(`✏️ Pedido #${p.num} alterado · toque 🖨️ para imprimir a comanda nova`,3000); }
   catch(err){ alert(ERRO(err)); b.disabled=false; } }
@@ -1170,6 +1178,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b
     addEd(x.cat==="Pizzas"&&tm?"Pizza "+tm:x.nome,v,det); $("#edBusca").value=""; desenhaEd(); return; }
   if(b.id==="edAvB"&&ED){ const n=$("#edAvN").value.trim(), v=numBR($("#edAvP").value); if(!n||!(v>0)){ alert("Digite o nome e o preço do item."); return; } addEd(n,v,[]); $("#edAvN").value=""; $("#edAvP").value=""; return; }
   if(b.id==="edSalva"&&ED){ salvaEd(); return; }
+  if(b.id==="edDescTira"&&ED){ $("#edDesc").value=""; desenhaEd(); return; }
   if(d.altok||d.altno){ resolveAlt(d.altok||d.altno,!!d.altok); return; }
   if(d.fp&&CALC){ CALC.fp=CALC.fp===d.fp?"":d.fp; desenhaCalc(); if(CALC.fp==="Dinheiro") setTimeout(()=>$("#cRec").focus(),50); return; }
   if(d.cgp&&CALC){ const [gs,dl]=d.cgp.split("|"), gg=+gs, ini=CALC.u.findIndex(x=>x.g===gg), grp=CALC.u.filter(x=>x.g===gg); if(ini<0) return;
