@@ -1335,7 +1335,20 @@ function bobinaAntiga(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=ms
   b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
 async function imprimeOps(ops,rot){ bobina(rot);
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
-  FILA_CABO=FILA_CABO.then(()=>imprimeHTML(opsHTML(ops))).catch(()=>{}); return FILA_CABO; }
+  FILA_CABO=FILA_CABO.then(()=>imprimeHTML(opsHTML(ops.flatMap(o=>(o[0]==="t"||o[0]==="d")&&String(o[1]).length>120?quebra(String(o[1]),120).map(x=>[o[0],x,o[2]]):[o])))).catch(()=>{}); return FILA_CABO; }
+/* A impressora gira (sai de lado) toda página mais alta que larga. Por isso a comanda comprida é dividida em
+   pedaços seguidos, sempre mais largos que altos, como a impressão de teste. Devolve a altura da página em mm. */
+function paginaBobina(d,W){ const mm=96/25.4, MAX=(W-4)*mm, TOPO=1*mm, FIM=6*mm, FOLGA=2*mm, b=d.body, it=[...b.children], y0=b.getBoundingClientRect().top;
+  /* altura de cada linha já com as margens: do topo dela até o topo da próxima */
+  const tp=it.map(e=>e.getBoundingClientRect().top-y0), ult=it.length?it[it.length-1].getBoundingClientRect().bottom-y0:0, alt=tp.map((t,i)=>(i<it.length-1?tp[i+1]:ult+4)-t);
+  const reparte=lim=>{ const pg=[[]]; let s=TOPO; it.forEach((e,i)=>{ const fim=i===it.length-1?FIM:0; if(pg[pg.length-1].length&&s+alt[i]+fim>lim){ pg.push([]); s=TOPO; } pg[pg.length-1].push(i); s+=alt[i]; }); return pg; };
+  const usado=p=>TOPO+p.reduce((a,i)=>a+alt[i],0)+(p.includes(it.length-1)?FIM:0);
+  let lim=MAX-FOLGA, pgs=reparte(lim); const n=pgs.length;
+  /* equilibra os pedaços para não sobrar papel em branco no fim */
+  while(n>1&&lim>20*mm){ const t=reparte(lim-mm); if(t.length>n) break; lim-=mm; pgs=t; }
+  const h=Math.min(W-4,Math.ceil((Math.max(...pgs.map(usado))+FOLGA)/mm));
+  b.textContent=""; b.style.padding="0"; pgs.forEach((p,k)=>{ const x=d.createElement("section"); x.style.cssText="padding-top:1mm;display:flow-root;"+(k<n-1?"break-after:page":""); p.forEach(i=>x.appendChild(it[i])); b.appendChild(x); });
+  return h; }
 /* cabo USB: a comanda vai num quadro invisível só com ela, com a página do tamanho exato da bobina (antes saía em branco) */
 let FILA_CABO=Promise.resolve();
 function imprimeHTML(html){ return new Promise(fim=>{ const W=IMP.larg==58?58:80, CW=IMP.larg==58?48:72, fs=IMP.larg==58?12:13;
@@ -1349,7 +1362,7 @@ body{width:${CW}mm;margin:0 auto;padding:1mm 0 6mm;font:700 ${fs}px/1.35 Arial,H
 hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1}.r span:last-child{white-space:nowrap}
 </style></head><body>${html}</body></html>`); d.close();
   let feito=false; const acaba=()=>{ if(feito) return; feito=true; setTimeout(()=>{ f.remove(); fim(); },300); };
-  setTimeout(()=>{ try{ const h=Math.ceil(d.body.scrollHeight*25.4/96)+6, st=d.createElement("style"); st.textContent=`@page{size:${W}mm ${h}mm;margin:0}`; d.head.appendChild(st);
+  setTimeout(()=>{ try{ const h=paginaBobina(d,W), st=d.createElement("style"); st.textContent=`@page{size:${W}mm ${h}mm;margin:0}`; d.head.appendChild(st);
       w.addEventListener("afterprint",acaba); requestAnimationFrame(()=>requestAnimationFrame(()=>{ try{ w.focus(); w.print(); }catch(e){} setTimeout(acaba,20000); })); }
     catch(e){ acaba(); } },120); }); }
 async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textContent="Conectando…";
