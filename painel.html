@@ -529,7 +529,7 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
       <span class="pill" id="modoP"></span>
       <span class="pill" id="clock">--:--</span>
     </div>
-    <div id="toque" role="button"><div><b>🔔</b><span>Toque aqui para ativar o som dos pedidos</span><small>O alarme toca sem parar até você aceitar o pedido</small></div></div>
+    <div id="toque" role="button"><div><b>🔔</b><span>Toque aqui para ativar o som dos pedidos</span><small>O alarme toca sem parar até você aceitar o pedido (mesa é aceita sozinha)</small></div></div>
     <div id="somBar">🔇 O navegador bloqueou o som. Toque para ativar os alertas de novos pedidos. <button id="bAtiva">Ativar som</button></div>
     <div id="pview">
       <div class="kpis">
@@ -665,6 +665,9 @@ const DB = (() => {
       ouvir(id, cb) { return col.doc(id).onSnapshot(s => cb(s.exists ? s.data() : null), () => cb(null)); },
       ouvirHoje(cb, erro) { return col.where("dia", "in", diasAbertos()).onSnapshot(q => cb(q.docs.map(d => d.data())), erro); },
       status(id, st) { return col.doc(id).update({ status: st, ["hist." + st]: Date.now() }); },
+      /* aceite automático da mesa: só um aparelho consegue (true), mesmo com vários painéis abertos */
+      aceitarSeNovo(id) { return fs.runTransaction(async tx => { const s = await tx.get(col.doc(id)); if (!s.exists || s.data().status !== "recebido") return false;
+        tx.update(col.doc(id), { status: "preparo", "hist.preparo": Date.now(), aceiteAuto: true }); return true; }); },
       entrar(email, senha) { return FBAPP.auth().signInWithEmailAndPassword(email, senha); },
       sair() { return FBAPP.auth().signOut(); },
       logado(cb) { return FBAPP.auth().onAuthStateChanged(u => cb(!!u, u && u.email)); },
@@ -693,6 +696,8 @@ const DB = (() => {
     ouvir(id, cb) { return sub(() => cb(ler().find(p => p.id === id) || null)); },
     ouvirHoje(cb) { return sub(() => { const d = diasAbertos(); cb(ler().filter(p => d.includes(p.dia))); }); },
     async status(id, st) { grava(ler().map(p => p.id === id ? { ...p, status: st, hist: { ...p.hist, [st]: Date.now() } } : p)); },
+    async aceitarSeNovo(id) { const p = ler().find(x => x.id === id); if (!p || p.status !== "recebido") return false;
+      grava(ler().map(x => x.id === id ? { ...x, status: "preparo", hist: { ...x.hist, preparo: Date.now() }, aceiteAuto: true } : x)); return true; },
     async entrar(email, senha) { if (senha !== "1234") throw new Error("Senha incorreta"); ls.setItem(K + "_login", email || "demo"); },
     async sair() { ls.removeItem(K + "_login"); },
     logado(cb) { cb(!!ls.getItem(K + "_login"), ls.getItem(K + "_login")); return () => {}; },
@@ -772,7 +777,20 @@ function ligaPedidos(){ DIAS_OUVINDO=diasAbertos().join(",");
     if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } /* não imprime quando o pedido chega: só ao aceitar */
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     PED.filter(p=>p.status==="cancelado"&&p.canceladoPor==="cliente"&&stAnt.has(p.id)&&stAnt.get(p.id)!=="cancelado").forEach(avisoCanc);
-    desenha(); alarmeChk(); }, ()=>semPermissao()); }
+    desenha(); alarmeChk(); aceitaMesas(); }, ()=>semPermissao()); }
+/* 🍽️ pedido de MESA: o painel aceita e imprime sozinho (delivery e balcão continuam esperando o "Aceitar e preparar").
+   Quem aceita é o aparelho que imprime. Celular sem impressora Bluetooth e painel com a impressão desligada esperam 8 s:
+   se o computador da loja não aceitar até lá, eles aceitam sem imprimir, para o pedido não ficar parado. */
+const ACEITANDO=new Set(); let FILA_MESA=Promise.resolve();
+const imprimeAqui=()=>AUTO&&!(IMP.con==="cabo"&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+function aceitaMesas(){ PED.filter(p=>p.modo==="mesa"&&p.status==="recebido"&&!ACEITANDO.has(p.id)).forEach(p=>{ ACEITANDO.add(p.id); setTimeout(()=>aceitaMesa(p.id),imprimeAqui()?0:8000); }); }
+async function aceitaMesa(id){ const p=PED.find(x=>x.id===id); if(!p||p.status!=="recebido"){ ACEITANDO.delete(id); return; }
+  const imp=imprimeAqui();
+  try{ if(!await DB.aceitarSeNovo(id)) return;
+    if(imp&&!IMP_ACEITO.has(id)){ IMP_ACEITO.add(id); FILA_MESA=FILA_MESA.then(()=>imprimir({...p,status:"preparo"})).catch(()=>{}); }
+    toastS(`🍽️ Mesa ${p.mesa||""} · pedido #${p.num} aceito${imp?" e enviado para a impressora":" (sem imprimir neste aparelho)"}`,4000); }
+  catch(e){} finally{ ACEITANDO.delete(id); } }
+setInterval(aceitaMesas,15000); /* tenta de novo se a internet caiu na hora */
 function confereDia(){ if(OFF&&$("#app").style.display==="block"&&diasAbertos().join(",")!==DIAS_OUVINDO) ligaPedidos(); }
 setInterval(confereDia,20000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) confereDia(); }); addEventListener("online",confereDia);
 const ERRO=e=>e&&e.code==="permission-denied"?"Esta conta não tem permissão no painel do "+NOME_LOJA+". Saia e entre com o e-mail da loja.":"Não foi possível concluir. Verifique a internet e tente de novo.";
@@ -1392,7 +1410,7 @@ function recibo(p,via2){ const o=[["c","Lanche Paiva",1,1]]; if(via2) o.push(["c
   if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""} - ${p.end.bairro}`]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo cliente"]); }
   if(p.entregador) o.push(["t","Motoboy: "+p.entregador]); if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); return o; }
 function imprimir(p,via2){ try{ DB.atualizar&&p.id&&DB.atualizar(p.id,{"hist.impresso":Date.now()}).catch(()=>{}); }catch(e){}
-  imprimeOps(recibo(p,via2),`${via2?"2ª via · ":""}Pedido #${p.num}`); }
+  return imprimeOps(recibo(p,via2),`${via2?"2ª via · ":""}Pedido #${p.num}`); }
 
 /* ---- cliques da v4 ---- */
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("button,tr[data-ir]"); if(!b) return; const d=b.dataset;
