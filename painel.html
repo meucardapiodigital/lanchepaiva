@@ -536,10 +536,10 @@ body .mn .top,body.claro .mn .top{background:var(--mbg)!important}
 .sb .nv .tmz{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:10px;background:var(--cbg2);margin:-5px 0}.tmz b{padding:6px 4px;border-radius:8px;text-align:center;font-size:13px;font-weight:700;color:var(--mu)}body.claro .tmz b:first-child,body:not(.claro) .tmz b:last-child{background:var(--mbg);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.18)}body:not(.claro) .tmz b:last-child{background:#333}
 @media(max-width:900px){#clock{display:none}.mn .top{flex-wrap:nowrap}.mn .top .tb{padding:9px 11px;font-size:13px;white-space:nowrap}.mn .top .ttl{min-width:0}.mn .top .sp{display:none}#gCard .ih .tb{flex:1 1 30%}}
 
-/* ===== Lanche Paiva: amarelo-ouro e vermelho da marca, sobre marrom-café (escuro) ou creme (claro) ===== */
-:root{--bg:#0d0505;--mbg:#0d0505;--pn:#180b09;--cbg:#180b09;--cbg2:#25130f;--colbg:#120706;--ln:#3b231d;--ln2:#3b231d;--tx:#f7efe1;--mu:#c2b08f;--y:#f2b705;--y2:#ffd54a;--r:#d81f27;--am:#f2b705;--am2:rgba(242,183,5,.16);--g:#f2b705;--c1:#f2b705;--c2:#e5484d;--c3:#4d9df0;--c4:#1fae49;--c5:#9b8d7c;--gr:#2c1915;--ouro:#ffd54a}
-body.claro{--bg:#fffaf0;--mbg:#fffaf0;--pn:#fff;--cbg:#fff;--cbg2:#fbf1dc;--colbg:#fdf5e4;--ln:#eadfc8;--ln2:#eadfc8;--tx:#1f120c;--mu:#6d5c47;--y2:#7a5500;--am2:#fff0bf;--c1:#d99a00;--c2:#d81f27;--c5:#a39683;--gr:#efe4cd;--ouro:#7a5500}
-.L,.ola h2,.lg h1{font-family:"Lilita One","Plus Jakarta Sans",sans-serif;font-weight:400;letter-spacing:.01em}.ola h2{font-size:29px;color:var(--ouro)}
+/* ===== Lanche Paiva: fundos neutros: preto no escuro, branco neve no claro; amarelo-ouro e vermelho da marca so nos destaques ===== */
+:root{--y:#f2b705;--y2:#fff;--r:#d81f27;--am:#f2b705;--am2:rgba(242,183,5,.16);--g:#f2b705;--c1:#f2b705;--c2:#e5484d;--c3:#4d9df0;--c4:#1fae49;--c5:#8a8a8a;--ouro:#ffd54a}
+body.claro{--y2:#141414;--am2:#fff3c4;--c1:#d99a00;--c2:#d81f27;--c5:#9a9a9a;--ouro:#141414}
+.L,.ola h2,.lg h1{font-family:"Lilita One","Plus Jakarta Sans",sans-serif;font-weight:400;letter-spacing:.01em}.ola h2{font-size:29px;color:var(--tx)}
 .sb .nv button.on,.tb.vm,body.claro .tb.vm,.big,.btb,.gseg button.on,.iopt button.on,.cfo button.on,.zmode button.on,.tabs button.on,body.claro .tabs button.on,#mmSalva,.mqr button,#bob button,#somBar button,.mb2.vmz{background:#f2b705!important;border-color:#f2b705!important;color:#1a1205!important}
 .sb .nv button.on:hover,.tb.vm:hover,.big:hover,.btb:hover{background:#ffc91f!important}
 .sb .nv button.on em{background:#d81f27;color:#fff}
@@ -1066,7 +1066,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") $$(".mdl.on").forE
 /* ---- modo claro / escuro ---- */
 const TK="painel_tema"; let TEMA="escuro"; try{ TEMA=localStorage.getItem(TK)||"escuro"; }catch(e){}
 function aplicaTema(){ document.body.classList.toggle("claro",TEMA==="claro"); $("#bTema").title=TEMA==="claro"?"Mudar para o modo escuro":"Mudar para o modo claro";
-  const m=document.querySelector('meta[name="theme-color"]'); m&&m.setAttribute("content",TEMA==="claro"?"#fffaf0":"#0d0505"); }
+  const m=document.querySelector('meta[name="theme-color"]'); m&&m.setAttribute("content",TEMA==="claro"?"#ffffff":"#000000" ); }
 $("#bTema").onclick=()=>{ TEMA=TEMA==="claro"?"escuro":"claro"; try{ localStorage.setItem(TK,TEMA); }catch(e){} aplicaTema(); };
 aplicaTema();
 
