@@ -148,8 +148,7 @@ function liga(o) {
   window.EDICOES.loja = () => ED.loja || {};   /* dados da loja (painel › Dados da loja): whatsapp, pix e aviso */
   window.EDICOES.orig = { ITENS: ORIG, PZ: OPZ, AD: OAD, SECOES: o.SECOES };
   const st = document.createElement("style");
-  st.textContent = ".it .fz{width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}"
-    + "#txL{display:none;justify-content:space-between;padding:10px 4px 0;font-size:14px;font-weight:700;color:var(--mut,#7c6656)}#txL.on{display:flex}#txL small{display:block;font-weight:600;font-size:12px}"
+  st.textContent = "#txL{display:none;justify-content:space-between;padding:10px 4px 0;font-size:14px;font-weight:700;color:var(--mut,#7c6656)}#txL.on{display:flex}#txL small{display:block;font-weight:600;font-size:12px}"
     + "#fBairroS{grid-column:1/-1}#fBairroS+#fBairro{grid-column:1/-1}";
   document.head.appendChild(st);
 
@@ -615,8 +614,10 @@ async function salvaAd() {
 /* ---------- dados da loja (WhatsApp, Pix e aviso) ---------- */
 const ZAP0 = "5592996053346", lojaD = () => ED.loja || {};
 function abreLoja() {
-  ligaCardapio(); if (!PRONTO) return; const c = lojaD(), px = c.pix || {};
-  $("#glCorpo").innerHTML = `<div class="lj">
+  ligaCardapio(); if (!PRONTO) return; const c = lojaD(), px = c.pix || {}, nat = c.tema === "natal";
+  $("#glCorpo").innerHTML = `<div class="gcard gtema${nat ? " lig" : ""}"><span class="gtx"><h4>Tema</h4><b>Tema natalino</b><small>Neve caindo ao fundo, luzinhas e o gorro do Papai Noel na logo do cardápio. Muda na hora para todos os clientes.</small></span>
+    <button class="dsp${nat ? " lig" : ""}" id="glTema" aria-pressed="${nat}"><u class="chv"><s></s></u>${nat ? "Ligado" : "Desligado"}</button></div>
+    <div class="lj">
     <div class="gcard"><h4>Contato e aviso</h4>
       <label for="glZap">WhatsApp da loja</label><input id="glZap" inputmode="tel" value="${esc(String(c.whatsapp || ZAP0).replace(/^55/, ""))}" placeholder="92 9 0000-0000">
       <label for="glAv">Aviso no topo do cardápio (opcional)</label><input id="glAv" value="${esc(c.aviso || "")}" maxlength="160" placeholder="Ex.: Hoje tem promoção de pizza"></div>
@@ -629,8 +630,14 @@ const zapOk = z => { z = String(z || "").replace(/\D/g, ""); if (z.length === 10
 async function salvaLoja() {
   if (naoPronto()) return; const z = zapOk($("#glZap").value), err = $("#glErr"); err.textContent = "";
   if (!z) { err.textContent = "Digite o WhatsApp com DDD. Ex.: 92 9 9605-3346"; return; }
-  const ed = clone(ED), ch = $("#glPix").value.trim(); ed.loja = { whatsapp: z, aviso: $("#glAv").value.trim(), pix: ch ? { chave: ch, nome: $("#glPixN").value.trim() } : null };
+  const ed = clone(ED), ch = $("#glPix").value.trim(); ed.loja = { ...lojaD(), whatsapp: z, aviso: $("#glAv").value.trim(), pix: ch ? { chave: ch, nome: $("#glPixN").value.trim() } : null };
   await salvaED(ed, "Dados da loja salvos: o cardápio já mudou");
+}
+/* liga e desliga o tema natalino do cardápio (guarda junto com os dados da loja; não mexe no que está digitado na tela) */
+async function mudaTema(b) {
+  if (naoPronto() || b.disabled) return; b.disabled = true; const liga = lojaD().tema !== "natal", ed = clone(ED); ed.loja = { ...lojaD(), tema: liga ? "natal" : "" };
+  const ok = await salvaED(ed, liga ? "Tema natalino ligado no cardápio" : "Tema natalino desligado"); b.disabled = false; if (!ok) return;
+  b.classList.toggle("lig", liga); b.setAttribute("aria-pressed", liga); b.lastChild.textContent = liga ? "Ligado" : "Desligado"; b.closest(".gtema").classList.toggle("lig", liga);
 }
 EDICOES.zapLoja = () => lojaD().whatsapp || ZAP0;
 EDICOES.salvaZap = async z => { if (naoPronto()) return false; const ed = clone(ED); ed.loja = { ...lojaD(), whatsapp: z }; const ok = await salvaED(ed, "WhatsApp da loja salvo"); if (ok && VIEW === "gloja") abreLoja(); return ok; };
@@ -683,7 +690,7 @@ $("#gcAd").onclick = () => BASE && abreAd();
 /* ---------- cliques ---------- */
 document.addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
-  if (t.id === "glSalvaL") { salvaLoja(); return; }
+  if (t.id === "glSalvaL") { salvaLoja(); return; } if (t.id === "glTema") { mudaTema(t); return; }
   if (d.ged) { editaBase(d.ged); return; }
   if (d.gnv) { editaNovo(d.gnv); return; }
   if (d.goc !== undefined) { const ed = clone(ED); ed.itens = ed.itens || {}; const v = ed.itens[d.goc] || {}; v.oculto = !v.oculto; if (!v.oculto) delete v.oculto; if (Object.keys(v).length) ed.itens[d.goc] = v; else delete ed.itens[d.goc]; salvaED(ed, v.oculto ? "🙈 Produto oculto no cardápio" : "👁️ Produto de volta no cardápio"); return; }

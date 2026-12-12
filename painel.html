@@ -555,6 +555,8 @@ body:not(.claro) .cdinfo{color:#4ade80}#cDesc{color:#16a34a}
 .cd .ac .sm{flex:1 1 calc(33.33% - 8px);min-width:max-content;padding:9px 6px}
 .gir .gbt{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.gir .gbt .gx{margin:0;padding:10px 13px;font-size:13px;background:var(--cbg2)}
 @media(max-width:700px){.gir{flex-wrap:wrap}.gir .gbt{flex:1 1 100%;justify-content:flex-start}}
+.gtema{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-left:1px solid var(--ln2)}.gtema .gtx{flex:1 1 240px}.gtema h4{margin:0 0 6px!important;color:var(--mu)!important;font-size:13px!important}.gtema b{display:block;font-size:16px}.gtema small{display:block;margin-top:3px;color:var(--mu);font-size:13px;line-height:1.45}.gtema .dsp{padding:12px 16px;font-size:14px;min-width:152px}.gtema.lig{border-color:var(--ok2)}
+#glCorpo{margin-top:14px}
 /* marca Lima Tech: canto superior direito em todos os painéis */
 .lt{display:flex;align-items:center;gap:9px;flex:none;color:var(--mu);font-size:12.5px;font-weight:700;white-space:nowrap}.lt img{display:block;width:142px;height:auto;border-radius:10px}.ltm{display:none}
 @media(max-width:1150px){.mn .top .lt{display:none}.ltm{display:flex;justify-content:flex-end;padding:7px 14px;background:#0a0316;color:#d9ccf5}.ltm img{width:112px}}
@@ -678,12 +680,14 @@ body:not(.claro) .cdinfo{color:#4ade80}#cDesc{color:#16a34a}
 
 <div id="mMesa" class="mdl"><div class="bx"><div class="mh"><h3>🍽️ Mesa <span id="mmNum"></span></h3><button class="xx" data-fecha="mMesa" aria-label="Fechar">✕</button></div><div id="mmCorpo"></div></div></div>
 <div id="mImp" class="mdl"><div class="bx"><div class="mh"><h3>Impressora</h3><button class="xx" data-fecha="mImp" aria-label="Fechar">✕</button></div>
-  <button class="aut" id="bAuto"><span><b>Imprimir automaticamente</b><small>Aceitou o pedido, a comanda sai sozinha. Pedido de mesa é aceito e impresso assim que chega.</small></span><u class="chv"><s></s></u></button>
+  <button class="aut" id="bAuto"><span><b>Imprimir automaticamente</b><small>Chegou pedido, saem 2 vias sozinhas: uma da cozinha e uma da entrega. Pedido de mesa é aceito na hora.</small></span><u class="chv"><s></s></u></button>
   <div class="isec"><small>Como a impressora está ligada</small><div class="iopt"><button data-icon="cabo">🔌 Cabo USB</button><button data-icon="bt">📶 Bluetooth</button><button data-icon="serial">🔗 Porta COM</button></div><div class="idesc" id="iDesc"></div></div>
   <div class="isec"><small>Largura da bobina</small><div class="iopt"><button data-ilarg="80">80 mm</button><button data-ilarg="58">58 mm</button></div></div>
   <div class="isec" id="iBaudS"><small>Velocidade da porta (baud)</small><select id="iBaud"><option>9600</option><option>19200</option><option>38400</option><option>115200</option></select></div>
   <div class="ist" id="iSt"></div>
   <div class="cbar"><button id="iConecta">🔗 Conectar impressora</button><button id="iTeste">🧾 Imprimir teste</button></div>
+  <div class="idesc" id="iBtAj" style="margin-top:10px"><button class="tb" id="iBle" style="margin-bottom:8px">📡 Não apareceu? Buscar impressora Bluetooth BLE</button>
+    <div><b>Se a impressora não aparecer na lista:</b><br>1️⃣ Ligue a impressora e deixe perto do aparelho.<br>2️⃣ <b>Pareie a impressora</b> no Bluetooth do celular ou do computador (Configurações › Bluetooth › parear; se pedir senha, use <b>0000</b> ou <b>1234</b>).<br>3️⃣ No celular Android, deixe a <b>Localização</b> ligada e permita "Dispositivos por perto" para o Chrome.<br>4️⃣ Volte aqui e toque em <b>Buscar impressora Bluetooth</b>. Escolha a impressora uma vez só: depois as comandas saem sozinhas, sem perguntar nada.</div></div>
   <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><p style="margin:6px 0 0">A janela "Imprimir" do Chrome só some quando o painel é aberto pelo atalho especial abaixo. Nenhum site consegue desligar essa janela sozinho.</p><ol>
     <li>No Windows, deixe a impressora de bobina como <b>impressora padrão</b> (Configurações › Impressoras › Definir como padrão) e, nas preferências dela, escolha o papel de bobina (80 mm ou 58 mm).</li>
     <li>Aperte as teclas <b>Windows + R</b>, cole a linha abaixo e clique em OK. São <b>dois tracinhos</b> antes de cada palavra; com um traço só não funciona.<br><code style="user-select:all;word-break:break-all">chrome --kiosk-printing --user-data-dir=C:\PainelLanchePaiva https://meucardapiodigital.github.io/lanchepaiva/painel.html?direto=1</code><br>Ou, mais fácil: <button type="button" id="iAtalho" style="margin-top:6px;padding:6px 10px;border-radius:8px;font-weight:800;cursor:pointer">⬇️ Baixar atalho do painel</button> e abra o arquivo baixado (se o Windows avisar, clique em <b>Mais informações › Executar assim mesmo</b>). Ele cria o ícone <b>Painel Lanche Paiva</b> na área de trabalho e já abre o painel.</li>
@@ -847,10 +851,10 @@ $$(".lgi").forEach((e,i)=>{ e.className="lgi lgimg"+(i===0?" pop":""); e.innerHT
 const COLS=[["recebido","Novos"],["preparo","Em preparo"],["pronto","Prontos"],["saiu","Saiu / indo p/ mesa"]];
 let PED_OK=false, PED=[], ALTS=[], OFF=null, SOM=true, ABA="recebido";
 /* ---------- impressão automática (comanda direto na cozinha) ---------- */
-let AUTO=true; try{ AUTO=localStorage.getItem("painel_autoprint")!=="0"; }catch(e){} /* imprime a comanda quando o pedido é aceito */
+let AUTO=true; try{ AUTO=localStorage.getItem("painel_autoprint")!=="0"; }catch(e){} /* chegou pedido, saem 2 vias: cozinha e entrega */
 const IMPRESSOS=new Set(), IMP_ACEITO=new Set(), FILA=[]; let imprimindo=false, PRIMEIRA=true;
 function desenhaAuto(){ const b=$("#bAuto"); b.classList.toggle("lig",AUTO); b.setAttribute("aria-pressed",AUTO); const n=$("#nImp"); if(n) n.textContent=AUTO?"automática":""; }
-function filaImprime(p){ if(IMPRESSOS.has(p.id)) return; IMPRESSOS.add(p.id); FILA.push(p); if(!imprimindo) proxImp(); }
+function filaImprime(p){ if(IMPRESSOS.has(p.id)) return; IMPRESSOS.add(p.id); IMP_ACEITO.add(p.id); FILA.push(p); if(!imprimindo) proxImp(); }
 function proxImp(){ const p=FILA.shift(); if(!p){ imprimindo=false; return; } imprimindo=true; setTimeout(()=>{ imprimir(p); setTimeout(proxImp,800); },400); }
 if(DB.modo==="demo"){ $("#demoInfo").style.display=""; } else { $("#demoInfo").style.display="none"; }
 
@@ -889,7 +893,7 @@ function iniciar(){ $("#login").style.display="none"; $("#app").style.display="b
 let DIA_OUVINDO="";
 function ligaPedidos(){ DIA_OUVINDO=diasAbertos().join(",");
   OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ PED_OK=true; lista.forEach(p=>{ if(p.alteraDe&&!p.alteracaoDe) p.alteracaoDe=p.alteraDe; }); ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)), stAnt=new Map(PED.map(p=>[p.id,p.status])); PED=lista.sort((a,b)=>a.criado-b.criado);
-    if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } /* não imprime quando o pedido chega: só ao aceitar */
+    if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } else if(imprimeAqui()) lista.filter(p=>p.status==="recebido"&&p.modo!=="mesa"&&!IMPRESSOS.has(p.id)&&!(p.hist&&p.hist.impresso)).forEach(filaImprime); /* chegou pedido: 2 vias na hora (mesa sai ao ser aceita, logo em seguida) */
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     PED.filter(p=>p.status==="cancelado"&&p.canceladoPor==="cliente"&&stAnt.has(p.id)&&stAnt.get(p.id)!=="cancelado").forEach(avisoCanc);
     desenha(); alarmeChk(); autoCancela(); aceitaMesas(); }, ()=>semPermissao()); }
@@ -1035,7 +1039,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
   if(d.pr){ const p=PED.find(x=>x.id===d.pr); p&&imprimir(p); return; }
   if(d.zap){ const p=PED.find(x=>x.id===d.zap); p&&enviaZap(p); return; }
   if(d.st){ if(d.st==="cancelado"&&!confirmaCanc(d.id)) return;
-    b.disabled=true; try{ await DB.status(d.id,d.st); { const x=HISTD.find(y=>y.id===d.id); if(x){ x.status=d.st; desenhaHist(); } } if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p){ if(p.modo!=="mesa") avisaCliente(p); if(AUTO&&!IMP_ACEITO.has(p.id)){ IMP_ACEITO.add(p.id); imprimir({...p,status:"preparo"}); } } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
+    b.disabled=true; try{ await DB.status(d.id,d.st); { const x=HISTD.find(y=>y.id===d.id); if(x){ x.status=d.st; desenhaHist(); } } if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p){ if(p.modo!=="mesa") avisaCliente(p); if(imprimeAqui()&&!IMP_ACEITO.has(p.id)&&!(p.hist&&p.hist.impresso)){ IMP_ACEITO.add(p.id); imprimir({...p,status:"preparo"}); } /* só se chegou com o painel fechado e ainda não saiu */ } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
   if(b.id==="bTeste"){ const n=["Ana","Bruno","Carla","Diego"][Math.floor(Math.random()*4)], t=Date.now();
     await DB.criar({loja:LOJA_ID,num:novoNumero(),dia:hojeISO(),criado:t,status:"recebido",hist:{recebido:t},cliente:{nome:n+" (teste)",tel:"(92) 99999-0000"},modo:"entrega",
       end:{rua:"Rua das Flores, 120",num:"",bairro:"Coroado",comp:"",ref:"Perto da escola",loc:""},itens:[{n:"X-Salada",det:["Adicionais: Bacon"],q:2,p:21},{n:"Pizza Grande",det:["Sabores: Calabresa e Mista"],q:1,p:60}],
@@ -1521,10 +1525,12 @@ function aplicaPagina(){ let s=$("#pgsz"); if(!s){ s=document.createElement("sty
 const asc=s=>String(s??"").replace(/[ªº°]/g,m=>({"ª":"a","º":"o","°":"o"}[m])).replace(/[·•]/g,"-").replace(/[—–]/g,"-").replace(/[“”]/g,'"').replace(/[‘’]/g,"'").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7e]/g,"").replace(/ +/g," ").trim();
 function quebra(s,w){ const out=[]; let l=""; s.split(" ").forEach(p=>{ while(p.length>w){ if(l){ out.push(l); l=""; } out.push(p.slice(0,w)); p=p.slice(w); } if(!p) return; if(!l) l=p; else if((l+" "+p).length<=w) l+=" "+p; else { out.push(l); l=p; } }); if(l) out.push(l); return out.length?out:[""]; }
 /* comanda como lista de linhas: ["c",texto,negrito,grande] centro · ["r",esq,dir,negrito] · ["t",texto,negrito] · ["d",detalhe] · ["hr"] */
+const corta=ops=>{ const v=[[]]; ops.forEach(o=>o[0]==="cut"?v.push([]):v[v.length-1].push(o)); return v.filter(x=>x.length); };
 function opsHTML(ops){ return ops.map(([k,a,b,c])=>k==="hr"?"<hr>":k==="c"?`<div class="c${b?" b":""}${c?" g":""}">${esc(a)}</div>`:k==="r"?`<div class="r${c?" b":""}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`:k==="d"?`<div class="d">${esc(a)}</div>`:`<div class="${b?"b":""}">${esc(a)}</div>`).join(""); }
 function opsESC(ops){ const W=IMP.larg==58?32:48, B=[], add=(...x)=>B.push(...x), lin=s=>{ for(const ch of s) B.push(ch.charCodeAt(0)); B.push(10); };
   add(27,64,27,116,0,27,50);
   ops.forEach(([k,a,b,c])=>{
+    if(k==="cut"){ add(27,100,4,29,86,66,0,27,64,27,116,0,27,50); return; }
     if(k==="hr"){ add(27,97,0); lin("-".repeat(W)); return; }
     if(k==="c"){ add(27,97,1,27,69,b?1:0,29,33,c?17:0); quebra(asc(a),c?W/2:W).forEach(lin); add(29,33,0,27,69,0,27,97,0); return; }
     if(k==="d"){ add(27,97,0); quebra(asc(a),W-4).forEach((l,i)=>lin((i?"    ":"  - ")+l)); return; }
@@ -1541,8 +1547,22 @@ async function btConecta(pedir){ if(!navigator.bluetooth) throw new Error("Este 
   for(const s of await srv.getPrimaryServices()){ let cs=[]; try{ cs=await s.getCharacteristics(); }catch(e){} ch=cs.find(c=>c.properties.writeWithoutResponse||c.properties.write); if(ch) break; }
   if(!ch) throw new Error("Essa impressora não aceitou impressão por Bluetooth.");
   if(!BT||BT.dev!==dev) dev.addEventListener("gattserverdisconnected",()=>{ if(BT) BT.ch=null; desenhaImp(); });
-  BT={dev,ch}; IMP.btId=dev.id; IMP.btNome=dev.name||"Impressora Bluetooth"; salvaImp(); return BT; }
-async function btEnvia(bytes){ if(!BT||!BT.ch||!BT.dev.gatt.connected) await btConecta(false); const ch=BT.ch, semR=ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse;
+  BT={dev,ch}; IMP.btTipo="ble"; IMP.btId=dev.id; IMP.btNome=dev.name||"Impressora Bluetooth"; salvaImp(); return BT; }
+/* Bluetooth clássico (SPP) — a maioria das impressoras térmicas de 58/80 mm. Elas NÃO aparecem na busca BLE;
+   aparecem pela porta serial Bluetooth do Chrome (precisa estar pareada no celular/computador). O navegador lembra a escolha. */
+const SPP="00001101-0000-1000-8000-00805f9b34fb"; let BTSP=null;
+const ehBtPorta=p=>{ try{ return !!p.getInfo().bluetoothServiceClassId; }catch(e){ return false; } };
+async function btClassico(pedir){ if(!navigator.serial) throw new Error("sem-serial");
+  if(BTSP&&BTSP.writable) return BTSP; let p=BTSP||(await navigator.serial.getPorts()).find(ehBtPorta);
+  if(!p){ if(!pedir) throw new Error("sem-impressora"); p=await navigator.serial.requestPort({filters:[{bluetoothServiceClassId:SPP}],allowedBluetoothServiceClassIds:[SPP]}); }
+  if(!p.writable){ try{ await p.open({baudRate:+IMP.baud||9600}); }catch(e){ if(!p.writable) throw e; } }
+  if(p!==BTSP) p.addEventListener("disconnect",()=>{ if(BTSP===p) BTSP=null; desenhaImp(); });
+  BTSP=p; IMP.btTipo="spp"; if(!IMP.btNome||pedir) IMP.btNome="Impressora Bluetooth"; salvaImp(); return p; }
+async function btClassicoEnvia(bytes){ for(let t=0;t<2;t++){ try{ const p=await btClassico(false), w=p.writable.getWriter();
+    try{ for(let i=0;i<bytes.length;i+=512){ await w.write(bytes.slice(i,i+512)); } } finally{ w.releaseLock(); } return; }
+  catch(e){ if(/sem-impressora|sem-serial/.test(e.message)||t) throw e; try{ await BTSP.close(); }catch(x){} BTSP=null; } } }
+async function btEnvia(bytes){ if(IMP.btTipo!=="ble"&&navigator.serial) return btClassicoEnvia(bytes);
+  if(!BT||!BT.ch||!BT.dev.gatt.connected) await btConecta(false); const ch=BT.ch, semR=ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse;
   for(let i=0;i<bytes.length;i+=100){ const p=bytes.slice(i,i+100); if(semR) await ch.writeValueWithoutResponse(p); else await ch.writeValue(p); await new Promise(r=>setTimeout(r,20)); } }
 /* porta COM / serial — Bluetooth pareado no Windows ou cabo USB-serial; o navegador lembra a porta */
 async function spPorta(pedir){ if(!navigator.serial) throw new Error("Este navegador não tem porta serial. Use o Google Chrome ou o Edge no computador.");
@@ -1557,7 +1577,9 @@ function bobinaAntiga(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=ms
 async function imprimeOps(ops,rot){ bobina(rot);
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
   if(!ABERTO_DIRETO&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!imprimeOps._av){ imprimeOps._av=1; setTimeout(()=>toastS("💡 Para imprimir sem a janela de confirmação, abra o painel pelo atalho: menu Impressora › Baixar atalho do painel",7000),1500); }
-  FILA_CABO=FILA_CABO.then(()=>imprimeHTML(opsHTML(ops.flatMap(o=>(o[0]==="t"||o[0]==="d")&&String(o[1]).length>120?quebra(String(o[1]),120).map(x=>[o[0],x,o[2]]):[o])))).catch(()=>{}); return FILA_CABO; }
+  /* 2 vias: pelo atalho que imprime direto, cada via é um papel (a impressora corta entre elas); pela janela do navegador, vão juntas em 2 páginas */
+  const vias=corta(ops).map(v=>`<section class="via">${opsHTML(v.flatMap(o=>(o[0]==="t"||o[0]==="d")&&String(o[1]).length>120?quebra(String(o[1]),120).map(x=>[o[0],x,o[2]]):[o]))}</section>`);
+  (ABERTO_DIRETO?vias:[vias.join("")]).forEach(h=>{ FILA_CABO=FILA_CABO.then(()=>imprimeHTML(h)).catch(()=>{}); }); return FILA_CABO; }
 /* cabo USB: a comanda vai num quadro invisível só com ela, na folha da bobina SEMPRE EM PÉ (80 ou 58 × 297 mm).
    A página não pode ser mais larga que alta: o Chrome deita a folha da impressora (Epson TM-T20X) e a comanda sai de lado. */
 let FILA_CABO=Promise.resolve();
@@ -1572,11 +1594,11 @@ function imprimeHTML(html){ return new Promise(fim=>{ const W=IMP.larg==58?58:80
 *{margin:0;padding:0;box-sizing:border-box}html,body{background:#fff;color:#000}
 body{width:${CW}mm;margin:0 0 0 ${ML}mm;padding:1mm 0 6mm;font:700 ${fs}px/1.35 Arial,Helvetica,sans-serif;overflow-wrap:anywhere;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .c{text-align:center}.b{font-weight:900}.g{font-size:1.45em}.d{padding-left:10px}
-hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1;min-width:0}.r span:last-child{white-space:nowrap;padding-right:.5mm}body>*{break-inside:avoid}
+hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1;min-width:0}.r span:last-child{white-space:nowrap;padding-right:.5mm}.via>*{break-inside:avoid}.via+.via{break-before:page}
 @page{size:${W}mm 297mm;margin:0}
 </style></head><body>${html}</body></html>`); d.close();
   let feito=false; const acaba=()=>{ if(feito) return; feito=true; setTimeout(()=>{ f.remove(); fim(); },300); };
-  setTimeout(()=>{ try{ const mm=Math.ceil(d.documentElement.scrollHeight*25.4/96)+12, pg=d.createElement("style");
+  setTimeout(()=>{ try{ const mm=Math.ceil(Math.max(...[...d.querySelectorAll(".via")].map(v=>v.offsetHeight))*25.4/96)+14, pg=d.createElement("style");
       pg.textContent=`@page{size:${W}mm ${Math.max(W+20,mm)}mm;margin:0}`; d.head.appendChild(pg);
       w.addEventListener("afterprint",acaba);
       /* com o painel atrás de outra janela o navegador não desenha a tela: o tempo garante que imprime do mesmo jeito */
@@ -1584,18 +1606,18 @@ hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-co
       requestAnimationFrame(()=>requestAnimationFrame(vai)); setTimeout(vai,400); }
     catch(e){ acaba(); } },120); }); }
 async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textContent="Conectando…";
-  try{ if(IMP.con==="bt"){ BT=null; await btConecta(true); } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
+  try{ if(IMP.con==="bt"){ if(navigator.serial&&!conectaImp.ble){ if(BTSP){ try{ await BTSP.close(); }catch(e){} BTSP=null; } await btClassico(true); } else { BT=null; await btConecta(true); } } else if(IMP.con==="serial"){ if(SP){ try{ await SP.close(); }catch(e){} SP=null; } await spPorta(true); } desenhaImp();
     const f=IMP_PEND.splice(0); for(const [o,r] of f) await imprimeOps(o,r); }
-  catch(e){ desenhaImp(e.name==="NotFoundError"?null:e); } }
-function testeOps(){ return [["c","Lanche Paiva",1,1],["c","TESTE DE IMPRESSÃO",1],["hr"],["r","Bobina",IMP.larg+" mm"],["r","Conexão",CON_NM[IMP.con]],["r","1x X-Salada","R$ 21,00"],["d","Adicionais: Bacon"],["r","TOTAL","R$ 21,00",1],["hr"],["c","Tudo certo!"]]; }
+  catch(e){ desenhaImp(e.name==="NotFoundError"?new Error(IMP.con==="bt"?"Nenhuma impressora escolhida. Veja as dicas abaixo (a impressora precisa estar ligada e pareada).":"Nenhuma porta escolhida."):e); } finally{ conectaImp.ble=false; } }
+function testeOps(){ const p={num:"0000",modo:"entrega",criado:Date.now(),cliente:{nome:"Teste da impressora",tel:""},end:{rua:"Avenida Beira Rio",num:"137",bairro:"Coroado",comp:"",ref:"",loc:""},itens:[{n:"X-Salada",det:["Adicionais: Bacon","Obs.: sem verdura"],q:1,p:21}],subtotal:21,taxa:5,total:26,pag:"Dinheiro",troco:"50,00",obs:""}; return [...viaCozinha(p),["cut"],...recibo(p)]; }
 function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b.dataset.icon===IMP.con)); $$("[data-ilarg]").forEach(b=>b.classList.toggle("on",+b.dataset.ilarg===+IMP.larg));
-  $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
+  $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iConecta").textContent=IMP.con==="bt"?"🔍 Buscar impressora Bluetooth":"🔗 Conectar impressora"; $("#iBtAj").style.display=IMP.con==="bt"?"":"none"; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
   $("#iDesc").innerHTML=IMP.con==="cabo"?"Usa a impressora de bobina instalada no computador (cabo USB). Para sair direto, sem a janela do navegador, siga o passo a passo abaixo (é feito uma vez só)."
-    :IMP.con==="bt"?"Para impressoras térmicas Bluetooth (as portáteis de 58 e 80 mm). Toque em <b>Conectar impressora</b> e escolha a impressora uma vez; depois as comandas saem sozinhas. Funciona no Chrome/Edge do computador e do celular Android."
+    :IMP.con==="bt"?"Para impressoras térmicas Bluetooth (58 e 80 mm). Toque em <b>Buscar impressora Bluetooth</b> e escolha a impressora uma vez; depois as comandas saem sozinhas, direto na impressora. Use o Google Chrome (celular Android ou computador)."
     :"Para impressora Bluetooth já pareada no Windows (aparece como porta COM) ou cabo USB-serial. Toque em <b>Conectar impressora</b> e escolha a porta uma vez; o painel lembra nas próximas vezes.";
   const st=$("#iSt"); let ok=false, t="";
   if(IMP.con==="cabo"){ ok=true; t="✅ Pronta: usando a impressora de bobina do computador"; }
-  else if(IMP.con==="bt"){ ok=!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: toque em Conectar impressora`:"⚪ Nenhuma impressora escolhida: toque em Conectar impressora"; }
+  else if(IMP.con==="bt"){ ok=IMP.btTipo!=="ble"&&navigator.serial?!!(BTSP&&BTSP.writable):!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: ligue a impressora e toque em Buscar impressora Bluetooth`:"⚪ Nenhuma impressora escolhida: toque em Buscar impressora Bluetooth"; }
   else { ok=!!SP; t=ok?"✅ Porta COM conectada":"⚪ Toque em Conectar impressora e escolha a porta"; }
   if(err&&!/sem-impressora/.test(err.message||"")){ st.className="ist er"; st.textContent="⚠️ "+(err.message||"Não foi possível conectar"); } else { st.className="ist"+(ok?" ok":""); st.textContent=t; }
   $("#nImp").style.color=""; desenhaAuto(); }
@@ -1613,18 +1635,25 @@ function baixaAtalho(){ const A=`--kiosk-printing --user-data-dir=C:\\PainelLanc
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([bat],{type:"application/octet-stream"})); a.download="Painel Lanche Paiva.bat";
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
   toastS("⬇️ Atalho baixado: abra o arquivo \"Painel Lanche Paiva.bat\"",5000); }
-function autoConecta(){ if(IMP.con==="bt") btConecta(false).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
+function autoConecta(){ if(IMP.con==="bt") (IMP.btTipo!=="ble"&&navigator.serial?btClassico(false):btConecta(false)).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
 
-/* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
-function recibo(p,via2){ const o=[["c","Lanche Paiva",1,1]]; if(via2) o.push(["c","*** 2ª VIA ***",1]);
-  o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["c",p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):"BALCÃO",1,1],["hr"]);
-  p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(["d",d])); });
-  o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(+p.desconto>0) o.push(["r","Desconto","- "+R(p.desconto)]); o.push(["r","TOTAL",R(p.total),1],["t",`Pagamento: ${p.pag}${p.troco?` (troco p/ R$ ${p.troco})`:""}`],["hr"]);
-  o.push(["t",`${p.cliente.nome}${p.cliente.tel?" · "+p.cliente.tel:""}`,1]);
-  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""} - ${p.end.bairro}`]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização enviada pelo cliente"]); }
-  if(p.entregador) o.push(["t","Motoboy: "+p.entregador]); if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); return o; }
+/* ---- comanda: sempre 2 vias, cozinha e entrega (mesmo modelo do Top Lanche); cada lanche sai com a sua observação ---- */
+const TIPOV=p=>p.modo==="entrega"?"ENTREGA":p.modo==="mesa"?"MESA "+(p.mesa||""):"RETIRADA";
+const detOp=d=>/^Obs\.?:/i.test(d)?["t",">> OBS: "+String(d).replace(/^Obs\.?:\s*/i,""),1]:["d",d];
+function viaCozinha(p,via2){ const o=[["c","VIA DA COZINHA",1,1]]; if(via2) o.push(["c","*** REIMPRESSÃO ***",1]);
+  o.push(["c",`Pedido #${p.num}`,1,1],["c",`${TIPOV(p)} · ${hm(p.criado)}`,1],["hr"]);
+  p.itens.forEach(i=>{ o.push(["t",`${i.q}x ${i.n}`,1]); (i.det||[]).forEach(d=>o.push(detOp(d))); });
+  if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); o.push(["hr"],["t","Cliente: "+p.cliente.nome]); return o; }
+function recibo(p,via2){ const o=[["c","Lanche Paiva",1,1],["c",p.modo==="entrega"?"VIA DA ENTREGA":p.modo==="mesa"?"VIA DA MESA "+(p.mesa||""):"VIA DA RETIRADA",1]]; if(via2) o.push(["c","*** REIMPRESSÃO ***",1]);
+  o.push(["c",`Pedido #${p.num} · ${hm(p.criado)}`],["hr"],["t",p.cliente.nome+(p.cliente.tel?" · "+p.cliente.tel:""),1]);
+  if(p.end){ o.push(["t",`${p.end.rua}${p.end.num?", "+p.end.num:""}`],["t","Bairro: "+p.end.bairro,1]); if(p.end.comp) o.push(["t",p.end.comp]); if(p.end.ref) o.push(["t","Ref: "+p.end.ref]); if(p.end.loc) o.push(["t","Localização do cliente: ver no painel"]); }
+  o.push(["hr"]); p.itens.forEach(i=>{ o.push(["r",`${i.q}x ${i.n}`,R(i.p*i.q),1]); (i.det||[]).forEach(d=>o.push(detOp(d))); });
+  o.push(["hr"],["r","Subtotal",R(p.subtotal)]); if(p.taxa) o.push(["r","Entrega",R(p.taxa)]); if(p.taxaCartao) o.push(["r","Taxa do cartão",R(p.taxaCartao)]); if(+p.desconto>0) o.push(["r","Desconto","- "+R(p.desconto)]);
+  o.push(["r","TOTAL",R(p.total),1],["hr"],["c","PAGAMENTO: "+String(p.pag).toUpperCase(),1]);
+  const tr=numBR(p.troco); if(p.troco) o.push(["c","Troco para R$ "+p.troco,1]); if(tr>p.total) o.push(["c","Levar de troco: "+R(tr-p.total),1]);
+  if(p.entregador) o.push(["t","Motoboy: "+p.entregador]); if(p.obs) o.push(["hr"],["t","OBS: "+p.obs,1]); o.push(["hr"],["c","Obrigado pela preferência!"]); return o; }
 function imprimir(p,via2){ try{ DB.atualizar&&p.id&&DB.atualizar(p.id,{"hist.impresso":Date.now()}).catch(()=>{}); }catch(e){}
-  return imprimeOps(recibo(p,via2),`${via2?"2ª via · ":""}Pedido #${p.num}`); }
+  return imprimeOps([...viaCozinha(p,via2),["cut"],...recibo(p,via2)],`Pedido #${p.num} · cozinha e entrega`); }
 
 /* ---- cliques da v4 ---- */
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("button,tr[data-ir]"); if(!b) return; const d=b.dataset;
@@ -1649,7 +1678,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
     case "mmCopia": (navigator.clipboard?navigator.clipboard.writeText(d.url):Promise.reject()).then(()=>toastS("📋 Link da mesa copiado")).catch(()=>{ const i=$("#mmCorpo input"); i&&i.select(); }); return;
     case "bImp": desenhaImp(); $("#mImp").classList.add("on"); document.body.classList.remove("sbOpen"); return;
     case "iConecta": conectaImp(); return;
-    case "iAtalho": baixaAtalho(); return;
+    case "iAtalho": baixaAtalho(); return; case "iBle": conectaImp.ble=true; conectaImp(); return;
     case "iTeste": imprimeOps(testeOps(),"Teste"); return;
     case "bobC": $("#bob").classList.remove("on"); if(IMP.con==="cabo"){ const f=IMP_PEND.splice(0); f.forEach(([o,r])=>imprimeOps(o,r)); } else conectaImp(); return;
     case "sbMenu": document.body.classList.toggle("sbOpen"); return; } });
@@ -1658,7 +1687,7 @@ $("#iBaud").onchange=()=>{ IMP.baud=+$("#iBaud").value; if(SP){ SP.close().catch
 setInterval(()=>{ limpaChegadas(); OCUP_MEU=null; desenhaMesas(); if(VMODO==="lista") desenhaLista(); carregaOntem(); },30000);
 aplicaPagina(); desenhaImp(); desenhaChips(); desenhaStt(); desenhaMesas(); autoConecta();
 </script>
-<script src="gestao.js?v=1213"></script>
+<script src="gestao.js?v=1214"></script>
 <script>
 /* =================== Lanche Paiva: telas próprias deste painel =================== */
 const NOMEP=n=>String(n||"").trim();
