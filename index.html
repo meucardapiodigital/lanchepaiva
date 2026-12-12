@@ -268,6 +268,13 @@ body.longe #luzes g,body.longe .gorro .pp{animation-play-state:paused}
 #intro .il{position:relative;width:min(56vw,240px)}#intro .il>img{width:100%}
 #altBar{visibility:hidden;transition:transform .3s,visibility .3s}#altBar.on{visibility:visible}
 @media(max-width:520px){.sizes{gap:8px}.sz{padding-left:4px!important;padding-right:4px!important}.sz span{font-size:12.5px!important;letter-spacing:-.02em;white-space:nowrap}}@media(max-width:350px){.sz span{white-space:normal}}
+/* aviso "saiu para entrega" */
+.trkz.av{background:var(--yel);color:#3a1a04}.edh{display:block;text-align:center;color:var(--mut);font-size:12.5px;margin-top:6px}
+#moto{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(40,4,6,.82)}#moto.show{display:flex}
+#moto .cx{width:100%;max-width:360px;text-align:center;padding:26px 20px 20px;border-radius:24px;background:#fffaf0;border:3px solid var(--yel);box-shadow:0 24px 60px rgba(30,0,3,.55);color:var(--ink)}
+#moto .mt{font-size:84px;line-height:1.1;display:inline-block;animation:motoB .35s infinite alternate}@keyframes motoB{from{transform:translateX(-7px) rotate(-5deg)}to{transform:translateX(7px) rotate(4deg)}}
+#moto b{display:block;margin:10px 0 6px;font-size:25px;line-height:1.15;color:var(--red2)}#moto p{margin:0 0 18px;font-size:15.5px;line-height:1.45}
+#moto button{width:100%;padding:15px;border:0;border-radius:14px;background:#1a8f4a;color:#fff;font-weight:800;font-size:16px}
 </style>
 </head>
 <body>
@@ -686,21 +693,50 @@ function enviarZap(){ const d=coleta(); if(!d) return; const sub=CART.reduce((a,
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`,"_blank"); toast("Pedido aberto no WhatsApp ✔ é só enviar!"); }
 
 /* ============ acompanhamento do pedido ============ */
-let TRK=null, TRKoff=null, ultSt=null;
+let TRK=null, TRKoff=null, ultSt=null, TRKID=null;
 const hm=t=>t?new Date(t).toLocaleTimeString("pt-BR",{timeZone:"America/Manaus",hour:"2-digit",minute:"2-digit"}):"";
-function acompanhar(id,abrir){ TRKoff&&TRKoff(); ultSt=null; TRKoff=DB.ouvir(id,p=>{ TRK=p; desenhaTrk(); if(abrir&&p){ abrir=false; abre("#mT"); } }); }
+function acompanhar(id,abrir){ TRKoff&&TRKoff(); ultSt=null; TRKID=id; TRKoff=DB.ouvir(id,p=>{ TRK=p; desenhaTrk(); telaAcesa(); if(abrir&&p){ abrir=false; abre("#mT"); } }); }
 function bipT(){ try{ const a=window._ac=window._ac||new (window.AudioContext||window.webkitAudioContext)(), t=a.currentTime; [880,1320].forEach((f,i)=>{ const o=a.createOscillator(),g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001,t+i*.18); g.gain.exponentialRampToValueAtTime(.25,t+i*.18+.02); g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.3); o.start(t+i*.18); o.stop(t+i*.18+.32); }); }catch(e){} }
+/* ---- 🛵 "Saiu para entrega" (igual ao Top Lanche): buzina de moto + vibração + aviso na tela + notificação do celular ---- */
+const acx=()=>{ try{ const a=window._ac=window._ac||new (window.AudioContext||window.webkitAudioContext)(); if(a.state!=="running") a.resume().catch(()=>{}); return a; }catch(e){ return null; } };
+["pointerdown","touchend","keydown"].forEach(v=>document.addEventListener(v,acx,{passive:true}));   /* o navegador só libera som depois de um toque */
+function buzina(a,t){ const s=a.createGain(), f=a.createBiquadFilter(), c=a.createDynamicsCompressor(); f.type="peaking"; f.frequency.value=1900; f.Q.value=.8; f.gain.value=9; s.connect(f); f.connect(c); c.connect(a.destination); s.gain.setValueAtTime(0,t);
+  [[0,.15],[.23,.15],[.5,.55]].forEach(([i,d])=>{ s.gain.setValueAtTime(0,t+i); s.gain.linearRampToValueAtTime(.3,t+i+.012); s.gain.setValueAtTime(.3,t+i+d-.03); s.gain.linearRampToValueAtTime(0,t+i+d); });
+  [[415,"sawtooth"],[421,"square"],[523,"sawtooth"]].forEach(([h,w])=>{ const o=a.createOscillator(); o.type=w; o.frequency.value=h; o.connect(s); o.start(t); o.stop(t+1.1); }); }
+const tocaBuz=()=>{ const a=acx(); if(!a||a.state!=="running") return false; buzina(a,a.currentTime+.02); return true; };
+const vibra=p=>{ try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} }, VIB=[150,80,150,120,550];
+const podeNot=()=>"Notification" in window&&"serviceWorker" in navigator;
+const encerrado=p=>p.status==="entregue"||p.status==="cancelado";
+let AVON=false, MOTOT=null, MOTOOK=false, TELA=null;
+const temEntrega=()=>!!TRK&&TRK.modo==="entrega"&&!encerrado(TRK)&&TRK.status!=="saiu";
+async function telaAcesa(){ try{ if(AVON&&temEntrega()&&!document.hidden){ if(!TELA&&navigator.wakeLock){ TELA=await navigator.wakeLock.request("screen"); TELA.addEventListener("release",()=>{ TELA=null; }); } } else if(TELA) await TELA.release(); }catch(e){} }
+document.addEventListener("visibilitychange",telaAcesa);
+async function ligaAviso(){ AVON=true; acx(); setTimeout(tocaBuz,60); vibra(VIB); desenhaTrk(); telaAcesa();
+  if(podeNot()){ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); if(Notification.permission==="default") await Notification.requestPermission(); }catch(e){} }
+  desenhaTrk(); telaAcesa(); toast("🔔 Pronto! É esta buzina que toca quando o lanche sair"); }
+async function notifica(p,id){ if(!podeNot()||Notification.permission!=="granted") return;
+  try{ await navigator.serviceWorker.register("sw.js"); const r=await navigator.serviceWorker.ready;
+    await r.showNotification("🛵 Seu pedido saiu para entrega!",{ body:`Pedido #${p.num}: o entregador já está a caminho. Fique de olho no portão!`, icon:new URL("img/logo.webp",location.href).href, tag:"saiu-"+id, renotify:true, requireInteraction:true, vibrate:VIB, data:{id} }); }catch(e){} }
+function motoFim(){ clearInterval(MOTOT); MOTOT=null; vibra(0); if(!MOTOOK) tocaBuz(); $("#moto")?.classList.remove("show"); telaAcesa(); }
+function saiuEntrega(p,id){ let b=$("#moto"); if(!b){ b=document.createElement("div"); b.id="moto"; b.setAttribute("role","alertdialog"); b.setAttribute("aria-label","Pedido saiu para entrega"); document.body.appendChild(b); }
+  b.innerHTML=`<div class="cx"><span class="mt">🛵</span><b>Seu pedido saiu para entrega!</b><p>Pedido #${esc(p.num)}: o entregador já está a caminho. Fique de olho no portão! 😋</p><button type="button">Ok, estou esperando!</button></div>`;
+  b.classList.add("show"); b.querySelector("button").onclick=motoFim; abre("#mT");
+  clearInterval(MOTOT); MOTOOK=false; let n=0; const bate=()=>{ if(tocaBuz()) MOTOOK=true; vibra(VIB); if(++n>=8){ clearInterval(MOTOT); MOTOT=null; } }; bate(); MOTOT=setInterval(bate,3500); notifica(p,id); }
 function desenhaTrk(){ const p=TRK, bt=$("#trkBtn"); if(!p){ bt.classList.remove("show"); return; }
   const fim=p.status==="entregue"||p.status==="cancelado", et=ETAPAS(p.modo), at=et.indexOf(p.status), st=p.modo==="mesa"&&p.status==="saiu"?{...STATUS.saiu,i:"🍽️"}:STATUS[p.status]||STATUS.recebido;
   const lab=k=>k==="saiu"&&p.modo==="mesa"?"Indo para a sua mesa":k==="pronto"?(p.modo==="mesa"?"Pronto! O garçom já vai servir":p.modo==="balcao"?"Pronto para retirar":"Pedido pronto"):k==="entregue"?(p.modo==="mesa"?"Servido na mesa":p.modo==="balcao"?"Retirado":"Entregue"):STATUS[k].t;
   const sub=k=>k==="saiu"&&p.modo==="mesa"?"O garçom está levando o seu pedido até a mesa.":k==="cancelado"&&p.canceladoPor==="cliente"?"Você cancelou este pedido.":k==="preparo"?"A cozinha já está preparando o seu pedido.":k==="pronto"?(p.modo==="mesa"?"O garçom já está indo servir a sua mesa.":p.modo==="balcao"?"Pode vir buscar no balcão.":STATUS[k].d):STATUS[k].d;
-  if(ultSt&&ultSt!==p.status){ toast(st.i+" "+lab(p.status)); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
+  const pid=p.id||TRKID, sv=lsG("paiva_st"), ant=ultSt||(sv&&sv.id===pid?sv.st:null);   /* lembra o último status: se o cliente fechou a página, o aviso aparece ao voltar */
+  if(!sv||sv.id!==pid||sv.st!==p.status) lsS("paiva_st",{id:pid,st:p.status});
+  if(p.status==="saiu"&&p.modo==="entrega"&&ant&&ant!=="saiu"){ ultSt=p.status; setTimeout(()=>saiuEntrega(p,pid),0); }
+  else if(ultSt&&ultSt!==p.status){ if(encerrado(p)&&$("#moto.show")) motoFim(); toast(st.i+" "+lab(p.status)); try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){} bipT(); }
   ultSt=p.status;
   bt.classList.toggle("show",!fim); bt.classList.toggle("ok",p.status!=="recebido"); $("#trkBtnT").textContent=`${st.i} Pedido #${p.num} · ${lab(p.status)}`;
   $("#trkT").textContent=`Pedido #${p.num}`;
   $("#trkB").innerHTML=`<div class="trkh ${p.status}"><span class="ic">${st.i}</span><div><b>${lab(p.status)}</b><small>${sub(p.status)}</small></div></div>
+   ${fim||p.modo!=="entrega"||p.status==="saiu"?"":AVON?`<div class="tnote">🔔 <b>Aviso ligado.</b> Deixe esta tela aberta: a buzina toca quando o seu lanche sair para entrega.${podeNot()&&Notification.permission==="denied"?" As notificações estão bloqueadas neste navegador, então o aviso aparece só aqui.":""}</div>`:`<button class="trkz av" id="avLiga">🔔 Avisar quando sair para entrega</button><small class="edh">Toque e deixe esta tela aberta: toca uma buzina de moto quando o entregador sair.</small>`}
    ${p.status==="cancelado"?"":`<ol class="steps">${et.map((k,i)=>`<li class="${i<at?"done":i===at?"cur":""}"><span class="b">${i<at?"✓":k==="saiu"&&p.modo==="mesa"?"🍽️":STATUS[k].i}</span><span class="tx"><b>${lab(k)}</b><small>${p.hist&&p.hist[k]?hm(p.hist[k]):i===at+1&&!fim?"aguardando…":""}</small></span></li>`).join("")}</ol>`}
-   ${!fim?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Pode deixar aberta.</div>`:""}${altHtml(p)}
+   ${!fim&&!(AVON&&p.modo==="entrega")?`<div class="tnote">⏱️ Esta tela atualiza sozinha. Se fechar, é só voltar pelo link: seu pedido continua aqui.</div>`:""}${altHtml(p)}
    <div class="trkr"><b>Resumo${p.modo==="mesa"?` · Mesa ${esc(p.mesa)}`:""}</b>${p.itens.map(i=>`<div><span>${i.q}x ${esc(i.n)}${(i.det||[]).length?`<br><small style="margin:0">${i.det.map(esc).join(" · ")}</small>`:""}</span><span>${R(i.p*i.q)}</span></div>`).join("")}
     ${p.taxa?`<div><span>🛵 Taxa de entrega</span><span>${R(p.taxa)}</span></div>`:""}${+p.desconto>0?`<div><span>🏷️ Desconto</span><span>− ${R(p.desconto)}</span></div>`:""}<div class="t"><span>Total</span><span>${R(p.total)}</span></div><small>💳 ${esc(p.pag)}${p.end?` · 🛵 ${esc(p.end.bairro)}`:p.modo==="mesa"?" · 🍽️ Mesa":" · 🏃 Retirada"}</small></div>
    ${CONFIG.whatsapp?`<a class="trkz" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Olá! Sobre o meu pedido #${p.num} (${p.cliente.nome}).`)}">💬 Falar com o Paiva no WhatsApp</a>`:""}
@@ -774,6 +810,7 @@ document.addEventListener("click",e=>{ const t=e.target.closest("button,[data-cl
   if(t.id==="mesaTrk"){ const id=(MEU&&MEU.id)||((lsG("paiva_mesa")||{}).id); if(id){ if(TRK&&TRK.id===id) abre("#mT"); else { lsS("paiva_pedido",{id,num:MEU&&MEU.num}); acompanhar(id,true); } } return; }
   if(t.id==="trkAlt"){ iniciaAlt(); return; } if(t.id==="trkCanc"){ cancelaCli(t); return; } if(t.id==="altSair"){ sairAlt(); return; }
   if(t.id==="pAdd") addP(); if(t.id==="fab") abreC(); if(t.id==="bSend") (ALT?enviarAlt():enviar()); if(t.id==="bZap") enviarZap();
+  if(t.id==="avLiga"){ ligaAviso(); return; }
   if(t.id==="trkBtn"){ abre("#mT"); return; } if(t.id==="trkFim"){ lsS("paiva_pedido",null); TRKoff&&TRKoff(); TRK=null; desenhaTrk(); fecha(); return; }
   if(t.id==="bPix"){ navigator.clipboard?.writeText(CONFIG.pix).then(()=>toast("Chave Pix copiada ✔")); }
   if(t.id==="bLoc"){ if(!navigator.geolocation){ toast("Localização indisponível"); return; } t.textContent="📍 Obtendo localização…";
