@@ -145,6 +145,7 @@ function liga(o) {
   const refaz = () => { clearTimeout(t); t = setTimeout(() => { aplica(); try { o.refaz(); } catch (e) { console.warn(e); } }, 30); };
   API.ouvirCardapio(ed => { if (!ed || JSON.stringify(ed) === JSON.stringify(ED)) return; ED = ed; lsS("cache_cardapio_" + ID, ed); refaz(); });
   API.ouvirFotos(f => { if (!f || JSON.stringify(f) === JSON.stringify(FT)) return; FT = f; if (!lsS("cache_fotos_" + ID, f)) try { localStorage.removeItem("cache_fotos_" + ID); } catch (e) {} refaz(); });
+  window.EDICOES.loja = () => ED.loja || {};   /* dados da loja (painel › Dados da loja): whatsapp, pix e aviso */
   window.EDICOES.orig = { ITENS: ORIG, PZ: OPZ, AD: OAD, SECOES: o.SECOES };
   const st = document.createElement("style");
   st.textContent = ".it .fz{width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}"
@@ -265,46 +266,29 @@ css.textContent = `
 document.head.appendChild(css);
 
 /* ---------- menu e telas ---------- */
-/* ordem: … Motoboys · Editar cardápio · Bairros e taxas · Impressora · Financeiro · Contador / IR */
-$("#bImp").insertAdjacentHTML("beforebegin",
-  `<button class="vbtn" id="gbCard">🍔 Editar cardápio</button><button class="vbtn" id="gbBair">🛵 Bairros e taxas</button>`);
-$("#bImp").insertAdjacentHTML("afterend",
-  `<button class="vbtn" id="gbFin">💰 Financeiro</button><button class="vbtn" id="gbCont">📑 Contador / IR</button>`);
+
+/* os botões do menu ficam no painel.html */
 $(".mn").insertAdjacentHTML("beforeend", `
+<section id="gLoja" class="gv">
+  <button class="btb" id="gbBair"><span><b>Bairros e taxas de entrega</b><small>Escolha onde a loja entrega e o valor da taxa de cada lugar</small></span><em aria-hidden="true">➜</em></button>
+  <div id="glCorpo" class="gfm"><div class="vazio">Carregando…</div></div>
+</section>
 <section id="gCard" class="vw gv">
-  <div class="ih"><input id="gcBusca" placeholder="🔎 Buscar produto"><button class="tb" id="gcNovo">➕ Novo produto</button><button class="tb" id="gcPz">🍕 Sabores de pizza</button><button class="tb" id="gcAd">🧀 Adicionais</button><button class="tb" data-gmx="refri">🥤 Sabores de refri</button><button class="tb" data-gmx="salada">🍓 Complementos da salada</button><button class="tb" data-gleite>🥛 Suco com leite</button><button class="tb" id="gcBr">🛵 Bairros e taxas</button><a class="tb" href="index.html" target="_blank" style="text-decoration:none">👀 Ver cardápio</a></div>
-  <div class="inf">Toque em <b>Editar</b> para mudar nome, descrição, preço, foto ou as <b>opções que o cliente escolhe</b> (sabores, complementos…). Ao salvar, o cardápio dos clientes muda na hora, em todos os celulares. <b>Ocultar</b> tira o produto do cardápio até você mostrar de novo. <b>Excluir</b> tira o produto de vez (dá para trazer de volta lá embaixo, em "Produtos excluídos"). Para esgotar só por hoje, use <b>Itens do dia</b>.</div>
+  <div class="ih"><input id="gcBusca" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio"><button class="tb vm" id="gcNovo">Adicionar produto</button><button class="tb" id="gcPz">Sabores de pizza</button><button class="tb" id="gcAd">Adicionais</button><button class="tb" data-gmx="refri">Sabores de refri</button><button class="tb" data-gmx="salada">Complementos da salada</button><button class="tb" data-gleite>Suco com leite</button><button class="tb" id="iTudo2">Liberar tudo</button><a class="tb" href="index.html" target="_blank" style="text-decoration:none">👀 Ver cardápio</a></div>
+  <div class="inf"><b>Disponível</b> ou <b>Indisponível</b> muda na hora no cardápio de todos os clientes. Em <b>Editar</b> você troca nome, preço, descrição, foto e as opções que o cliente escolhe. <b>Ocultar</b> tira o produto até você mostrar de novo. <b>Excluir</b> tira de vez, e dá para trazer de volta no fim da lista.</div>
   <div id="gcLista"><div class="vazio">Carregando cardápio…</div></div>
-</section>
-<section id="gFin" class="vw gv">
-  <div class="ih"><div class="gper" id="gfPer"><button class="tb" data-per="hoje">Hoje</button><button class="tb" data-per="7">7 dias</button><button class="tb" data-per="mes">Este mês</button><button class="tb" data-per="ant">Mês passado</button></div><input type="month" id="gfMes" aria-label="Escolher mês"></div>
-  <div class="ih"><button class="tb" id="gfDesp">➖ Lançar despesa</button><button class="tb" id="gfEnt">➕ Lançar entrada</button><button class="tb" id="gfConta">📅 Conta a pagar</button></div>
-  <div class="inf">As <b>vendas entram sozinhas</b> quando o pedido é concluído no painel (entregue, retirado, servido ou mesa liberada), já separadas por forma de pagamento. Aqui você lança o resto: compras, gás, salários, aluguel e contas.</div>
-  <div class="gk" id="gfK"></div>
-  <div class="ggrid"><div class="gcard"><h4>Vendas por forma de pagamento</h4><div id="gfPag"></div></div><div class="gcard"><h4>Despesas por categoria</h4><div id="gfCat"></div></div></div>
-  <div class="gcard"><h4>📅 Contas a pagar</h4><div id="gfContas"></div></div>
-  <div class="gcard"><h4>Vendas por dia</h4><div id="gfDias"></div></div>
-  <div class="gcard"><h4>Despesas e entradas lançadas no período</h4><div id="gfLanc"></div></div>
-</section>
-<section id="gCont" class="vw gv">
-  <div class="ih"><select id="gtTipo" aria-label="Tipo de relatório"><option value="mes">Relatório do mês</option><option value="ano">Relatório do ano (imposto de renda)</option></select><input type="month" id="gtMes" aria-label="Mês"><select id="gtAno" aria-label="Ano" style="display:none"></select></div>
-  <div class="ih"><button class="tb" id="gtPdf">🖨️ Gerar PDF para o contador</button><button class="tb" id="gtCsv">📊 Baixar planilha (Excel)</button></div>
-  <div class="inf">Escolha o mês (ou o ano, para a declaração), confira o resumo e envie o <b>PDF</b> ou a <b>planilha</b> para o seu contador. No PDF, escolha <b>Salvar como PDF</b> na janela de impressão. É um relatório gerencial: não substitui nota fiscal.</div>
-  <div id="gtPrev"><div class="vazio">Carregando…</div></div>
 </section>
 <div id="gMdl" class="mdl"><div class="bx"><div class="mh"><h3 id="gMt"></h3><button class="xx" data-gx aria-label="Fechar">✕</button></div><div id="gMb" class="gfm"></div></div></div>
 <div id="gToast" role="status"></div>`);
 
-const VIEWS = { gcard: ["gCard", "gbCard", "Editar cardápio"], gfin: ["gFin", "gbFin", "Financeiro"], gcont: ["gCont", "gbCont", "Contador / IR"] };
+const VIEWS = { gcard: ["gCard", "gbCard", "Editar cardápio"], gloja: ["gLoja", "gbLoja", "Dados da loja"] };
 const M0 = mostra;
 mostra = function (v) {
   const g = VIEWS[v]; M0(g ? "__g" : v);
   Object.entries(VIEWS).forEach(([k, [s, b]]) => { $("#" + s).style.display = k === v ? "block" : "none"; $("#" + b).classList.toggle("on", k === v); });
   if (g) { VIEW = v; $("#vt").textContent = g[2]; ABRE[v](); }
 };
-$("#gbCard").onclick = () => mostra(VIEW === "gcard" ? "pedidos" : "gcard");
-$("#gbFin").onclick = () => mostra(VIEW === "gfin" ? "pedidos" : "gfin");
-$("#gbCont").onclick = () => mostra(VIEW === "gcont" ? "pedidos" : "gcont");
+$("#gbCard").onclick = () => mostra("gcard"); $("#gbLoja").onclick = () => mostra("gloja"); $("#gbBair").onclick = () => abreBairros();
 const abreM = (t, h) => { $("#gMt").textContent = t; $("#gMb").innerHTML = h; $("#gMdl").classList.add("on"); };
 const fechaM = () => $("#gMdl").classList.remove("on");
 $("#gMdl").addEventListener("click", e => { if (e.target.id === "gMdl" || e.target.closest("[data-gx]")) fechaM(); });
@@ -332,7 +316,7 @@ function carregaBase() {
 }
 function ligaCardapio() {
   if (ligadoCard) return; ligadoCard = true;
-  API.ouvirCardapio(e => { if (!e) return; ED = e; PRONTO = true; atualizaCatPainel(); if (VIEW === "gcard") desenhaCard(); });
+  API.ouvirCardapio(e => { if (!e) return; ED = e; PRONTO = true; atualizaCatPainel(); if (VIEW === "gcard") desenhaCard(); if (VIEW === "gloja" && !$("#glZap")) abreLoja(); });
   API.ouvirFotos(f => { if (!f) return; FT = f; if (VIEW === "gcard") desenhaCard(); });
 }
 /* "Itens do dia" e a busca do painel passam a mostrar os nomes/preços editados e os produtos novos */
@@ -380,6 +364,12 @@ async function abreCard() {
   try { await carregaBase(); } catch (e) { $("#gcLista").innerHTML = `<div class="vazio">Não consegui abrir o cardápio para editar. Abra o painel pelo endereço do site (https://…/painel.html), não pelo arquivo do computador.</div>`; return; }
   atualizaCatPainel(); desenhaCard();
 }
+/* Disponível / Indisponível: a mesma lista de esgotados de antes (config/disponibilidade) */
+const bDisp = key => { const off = !!OFFP[key]; return `<button class="dsp${off ? "" : " lig"}" data-tg="${esc(key)}" aria-pressed="${!off}"><u class="chv"><s></s></u>${off ? "Indisponível" : "Disponível"}</button>`; };
+const saboresPz = () => { const pz = ED.pizza || {}; return [...BASE.PZ.map(z => z[0]).filter(n => !(pz[n] && pz[n].oculto)), ...(ED.pizzaNovos || []).filter(v => !v.oculto && v.n).map(v => v.n)]; };
+const chipsPz = () => `<div class="sbx">${saboresPz().map(n => { const k = "Sabores de Pizza|" + n; return `<button class="${OFFP[k] ? "off" : ""}" data-tg="${esc(k)}" title="${OFFP[k] ? "Acabou: toque para liberar" : "Toque se acabou hoje"}">${esc(n)}</button>`; }).join("")}</div>`;
+window.redesenhaCard = () => { if (VIEW === "gcard") desenhaCard(); };
+$("#iTudo2").onclick = () => { if (confirm("Marcar todo o cardápio como disponível?")) { OFFP = {}; desenhaCard(); salvaOff({}); } };
 function desenhaCard() {
   if (!BASE) return;
   const q = $("#gcBusca").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -389,15 +379,15 @@ function desenhaCard() {
     const nov = (ED.novos || []).filter(v => v.s === s && ok(v.n));
     if (!base.length && !nov.length) return "";
     const opTxt = op => { const l = limpaOp(op); return l.length ? `<small class="gop">${l.map(g => `${esc(g.t)}: ${esc(g.o.map(x => x[0]).join(", "))}`).join(" · ")}</small>` : ""; };
-    const lin = base.map(({ it, e }) => `<div class="gir${e.oculto ? " off" : ""}">${fotoHtml(e.foto, s, "ft")}<div class="nm"><b>${esc(e.n)}${e.oculto ? `<span class="gtag oc">oculto</span>` : e.editado ? `<span class="gtag">editado</span>` : ""}</b><small>${esc(prTxt(e.p))}</small>${it.pz ? "" : opTxt(e.op)}</div>
-      <button class="gx" data-ged="${esc(it.key)}">✏️ Editar</button><button class="gx" data-goc="${esc(it.key)}">${e.oculto ? "👁️ Mostrar" : "🙈 Ocultar"}</button>${it.pz ? "" : `<button class="gx rm" data-gexc="${esc(it.key)}" title="Excluir do cardápio">🗑️ Excluir</button>`}</div>`).join("")
-      + nov.map(v => `<div class="gir${v.oculto ? " off" : ""}">${fotoHtml(v.foto, s, "ft")}<div class="nm"><b>${esc(v.n)}<span class="gtag nv">novo</span>${v.oculto ? `<span class="gtag oc">oculto</span>` : ""}</b><small>${esc(prTxt(precos(v.p)))}</small>${opTxt(v.op)}</div>
-      <button class="gx" data-gnv="${esc(v.uid)}">✏️ Editar</button><button class="gx" data-gnoc="${esc(v.uid)}">${v.oculto ? "👁️ Mostrar" : "🙈 Ocultar"}</button><button class="gx rm" data-gnexc="${esc(v.uid)}" title="Excluir do cardápio">🗑️ Excluir</button></div>`).join("");
-    const atalho = s === "pizza" ? `<div class="gir"><span class="ft">🍕</span><div class="nm"><b>Sabores de pizza</b><small>Preços por tamanho, descrição e sabores novos</small></div><button class="gx" data-gpz>✏️ Editar sabores</button></div>`
-      : s === "refri" ? `<div class="gir"><span class="ft">🥤</span><div class="nm"><b>Sabores de refrigerante</b><small>Quais sabores tem hoje em cada tamanho (lata, 1 litro, 2 litros…)</small></div><button class="gx" data-gmx="refri">✏️ Editar sabores</button></div>`
-      : s === "salada" ? `<div class="gir"><span class="ft">🍓</span><div class="nm"><b>Complementos da salada de frutas</b><small>Granola, leite condensado, creme… com ou sem valor</small></div><button class="gx" data-gmx="salada">✏️ Editar complementos</button></div>`
-      : s === "suco" ? `<div class="gir"><span class="ft">🥛</span><div class="nm"><b>Suco com leite</b><small>Quais sucos podem ser feitos com leite e o valor do leite</small></div><button class="gx" data-gleite>✏️ Editar</button></div>` : "";
-    return `<div class="grp"><h3>${esc(tit)}<small>${base.length + nov.length} produto(s)</small></h3>${atalho}${lin}</div>`;
+    const lin = base.map(({ it, e }) => `<div class="gir${e.oculto || OFFP[it.key] ? " off" : ""}">${fotoHtml(e.foto, s, "ft")}<div class="nm"><b>${esc(e.n)}${e.oculto ? `<span class="gtag oc">oculto</span>` : e.editado ? `<span class="gtag">editado</span>` : ""}</b><small>${esc(prTxt(e.p))}</small>${it.pz ? "" : opTxt(e.op)}</div>
+      <div class="gbt">${bDisp(it.key)}<button class="gx" data-ged="${esc(it.key)}">Editar</button><button class="gx" data-goc="${esc(it.key)}">${e.oculto ? "Mostrar" : "Ocultar"}</button>${it.pz ? "" : `<button class="gx rm" data-gexc="${esc(it.key)}">Excluir</button>`}</div></div>`).join("")
+      + nov.map(v => `<div class="gir${v.oculto || OFFP["novo|" + v.uid] ? " off" : ""}">${fotoHtml(v.foto, s, "ft")}<div class="nm"><b>${esc(v.n)}<span class="gtag nv">novo</span>${v.oculto ? `<span class="gtag oc">oculto</span>` : ""}</b><small>${esc(prTxt(precos(v.p)))}</small>${opTxt(v.op)}</div>
+      <div class="gbt">${bDisp("novo|" + v.uid)}<button class="gx" data-gnv="${esc(v.uid)}">Editar</button><button class="gx" data-gnoc="${esc(v.uid)}">${v.oculto ? "Mostrar" : "Ocultar"}</button><button class="gx rm" data-gnexc="${esc(v.uid)}">Excluir</button></div></div>`).join("");
+    const atalho = s === "pizza" ? `<div class="gir"><span class="ft">🍕</span><div class="nm"><b>Sabores de pizza</b><small>Acabou um sabor hoje? Toque no nome dele. Em Editar sabores ficam os preços e os sabores novos.</small></div><div class="gbt"><button class="gx" data-gpz>Editar sabores</button></div></div>${chipsPz()}`
+      : s === "refri" ? `<div class="gir"><span class="ft">🥤</span><div class="nm"><b>Sabores de refrigerante</b><small>Quais sabores tem hoje em cada tamanho (lata, 1 litro, 2 litros…)</small></div><div class="gbt"><button class="gx" data-gmx="refri">Editar sabores</button></div></div>`
+      : s === "salada" ? `<div class="gir"><span class="ft">🍓</span><div class="nm"><b>Complementos da salada de frutas</b><small>Granola, leite condensado, creme… com ou sem valor</small></div><div class="gbt"><button class="gx" data-gmx="salada">Editar complementos</button></div></div>`
+      : s === "suco" ? `<div class="gir"><span class="ft">🥛</span><div class="nm"><b>Suco com leite</b><small>Quais sucos podem ser feitos com leite e o valor do leite</small></div><div class="gbt"><button class="gx" data-gleite>Editar</button></div></div>` : "";
+    return `<div class="grp"><h3>${esc(tit)}<small>${base.length + nov.length} ${base.length + nov.length === 1 ? "item" : "itens"}</small></h3>${atalho}${lin}</div>`;
   }).join("") || `<div class="vazio">Nenhum produto encontrado.</div>`;
   /* produtos excluídos: somem do cardápio e desta lista; ficam aqui embaixo caso queira trazer de volta */
   const exc = BASE.ITENS.filter(it => !it.pz && itemEd(it).excluido);
@@ -622,6 +612,32 @@ async function salvaAd() {
   if (await salvaED(ed, "✔ Adicionais atualizados")) fechaM();
 }
 
+/* ---------- dados da loja (WhatsApp, Pix e aviso) ---------- */
+const ZAP0 = "5592996053346", lojaD = () => ED.loja || {};
+function abreLoja() {
+  ligaCardapio(); if (!PRONTO) return; const c = lojaD(), px = c.pix || {};
+  $("#glCorpo").innerHTML = `<div class="lj">
+    <div class="gcard"><h4>Contato e aviso</h4>
+      <label for="glZap">WhatsApp da loja</label><input id="glZap" inputmode="tel" value="${esc(String(c.whatsapp || ZAP0).replace(/^55/, ""))}" placeholder="92 9 0000-0000">
+      <label for="glAv">Aviso no topo do cardápio (opcional)</label><input id="glAv" value="${esc(c.aviso || "")}" maxlength="160" placeholder="Ex.: Hoje tem promoção de pizza"></div>
+    <div class="gcard"><h4>Chave Pix</h4>
+      <label for="glPix">Chave</label><input id="glPix" value="${esc(px.chave || "")}" placeholder="CPF, CNPJ, celular, e-mail ou chave aleatória">
+      <label for="glPixN">Nome de quem recebe (opcional)</label><input id="glPixN" value="${esc(px.nome || "")}"><div class="gdica" style="font-size:12.5px;color:var(--mu);margin-top:6px">O cliente que escolher Pix copia a chave direto no cardápio.</div></div></div>
+    <div class="gerr" id="glErr"></div><div class="gfb"><button class="big" id="glSalvaL" style="max-width:340px">Salvar dados da loja</button></div>`;
+}
+const zapOk = z => { z = String(z || "").replace(/\D/g, ""); if (z.length === 10 || z.length === 11) z = "55" + z; return /^55\d{10,11}$/.test(z) ? z : ""; };
+async function salvaLoja() {
+  if (naoPronto()) return; const z = zapOk($("#glZap").value), err = $("#glErr"); err.textContent = "";
+  if (!z) { err.textContent = "Digite o WhatsApp com DDD. Ex.: 92 9 9605-3346"; return; }
+  const ed = clone(ED), ch = $("#glPix").value.trim(); ed.loja = { whatsapp: z, aviso: $("#glAv").value.trim(), pix: ch ? { chave: ch, nome: $("#glPixN").value.trim() } : null };
+  await salvaED(ed, "Dados da loja salvos: o cardápio já mudou");
+}
+EDICOES.zapLoja = () => lojaD().whatsapp || ZAP0;
+EDICOES.salvaZap = async z => { if (naoPronto()) return false; const ed = clone(ED); ed.loja = { ...lojaD(), whatsapp: z }; const ok = await salvaED(ed, "WhatsApp da loja salvo"); if (ok && VIEW === "gloja") abreLoja(); return ok; };
+EDICOES.fotoDe = n => { if (!BASE) return ""; const it = BASE.ITENS.find(x => itemEd(x).n === n || x.n === n), v = it ? itemEd(it) : (ED.novos || []).find(x => x.n === n); if (v && v.foto && FT[v.foto]) return FT[v.foto];
+  const c = /^(pizza |média$|grande$|família$)/i.test(n) ? "pizza" : /kik/i.test(n) ? "hotdog" : (it ? it.key : v ? secTit(v.s) : n).toLowerCase(), f = /hotdog|kik/.test(c) ? "hotdog" : /pizza/.test(c) ? "pizza" : /combo|sandu/.test(c) ? "burger" : /batata/.test(c) ? "batata" : /suco|vitam/.test(c) ? "sucos" : /refri/.test(c) ? "refri" : "";
+  return f ? `img/${f}.webp` : ""; };
+
 /* ---------- bairros e taxas de entrega ---------- */
 let BRF = [];
 function abreBairros() {
@@ -633,7 +649,7 @@ function abreBairros() {
 }
 function leBairros() { BRF = $$("#gMb .gbr").map(r => ({ n: r.querySelector(".bn").value, t: num(r.querySelector(".bt2").value), oc: !r.querySelector(".bc").checked })); }
 function desenhaBairros(outros, gratis) {
-  abreM("🛵 Bairros e taxas de entrega", `<p class="mp" style="margin-bottom:12px">O cliente escolhe o bairro numa lista no cardápio e a taxa entra sozinha no total do pedido. Deixe a taxa em <b>0</b> para entrega grátis naquele bairro. Desmarque <b>Atende</b> para parar de entregar num bairro sem apagar.</p>
+  abreM("Bairros e taxas de entrega", `<p class="mp" style="margin-bottom:12px">O cliente escolhe o bairro numa lista no cardápio e a taxa entra sozinha no total do pedido. Deixe a taxa em <b>0</b> para entrega grátis naquele bairro. Desmarque <b>Atende</b> para parar de entregar num bairro sem apagar.</p>
     <div class="gpr" style="grid-template-columns:1fr 110px 80px 34px;font-size:12px;font-weight:800;color:var(--mu);margin-bottom:4px"><span>Bairro</span><span>Taxa (R$)</span><span>Atende</span><span></span></div>
     <div id="gbrL">${BRF.map((b, i) => `<div class="gpr gbr" style="grid-template-columns:1fr 110px 80px 34px;align-items:center"><input class="bn" value="${esc(b.n)}" placeholder="Ex.: Coroado"><input class="bt2" inputmode="decimal" value="${b.t === "" || isNaN(b.t) ? "" : R2(b.t)}" placeholder="0,00"><label class="gck" style="margin:0;justify-content:center"><input type="checkbox" class="bc"${b.oc ? "" : " checked"}></label><button class="gx rm" data-gbrdel="${i}" aria-label="Tirar bairro">✕</button></div>`).join("")}</div>
     <button class="gx" id="gbrNovo">➕ Outro bairro</button>
@@ -654,190 +670,20 @@ async function salvaBairros() {
 }
 $("#gbBair").onclick = () => { if (VIEW !== "pedidos" && !VIEWS[VIEW]) mostra("pedidos"); document.body.classList.remove("sbOpen"); abreBairros(); };
 
-/* =====================================================================
-   2b) FINANCEIRO
-   ===================================================================== */
-const CAT_DESP = ["Compras / insumos", "Bebidas", "Embalagens", "Gás", "Salários / funcionários", "Motoboys", "Aluguel", "Energia", "Água", "Internet / telefone", "Impostos e taxas", "Taxas da maquininha", "Manutenção", "Marketing", "Retirada do dono (pró-labore)", "Outras despesas"];
-const CAT_ENT = ["Venda fora do sistema", "Dinheiro colocado pelo dono", "Outras entradas"];
-const FPS = ["Pix", "Crédito", "Débito", "Dinheiro"];
-let LANC = [], ligadoLanc = false, erroLanc = "", PER = { tipo: "mes" }, PEDS = [], PEDK = "";
-function ligaLanc() {
-  if (ligadoLanc) return; ligadoLanc = true;
-  API.ouvirLanc((l, e) => { if (!l) { erroLanc = e ? "Não consegui ler os lançamentos. Confira as regras do Firestore (coleção lancamentos)." : ""; } else { erroLanc = ""; LANC = l; } if (VIEW === "gfin") desenhaFin(); if (VIEW === "gcont") gerarRel(); });
-}
-const formaPag = s => {
-  s = String(s || "").replace(/\s*\(.*\)\s*$/, "").trim().toLowerCase();
-  if (/cr[eé]d/.test(s)) return "Crédito"; if (/d[eé]b/.test(s)) return "Débito"; if (/pix/.test(s)) return "Pix"; if (/dinh/.test(s)) return "Dinheiro";
-  return s ? s[0].toUpperCase() + s.slice(1) : "Não informado";
-};
-const ehPedido = p => p && !p.alteraDe && !p.alteracaoDe && p.tipo !== "alteracao";
-const concluido = p => p.status === "entregue" || !!p.mesaLib;
-/* resumo das vendas: total, por forma de pagamento e por dia */
-function resumoVendas(peds) {
-  const r = { total: 0, n: 0, fp: {}, dia: {}, andamento: 0, nAnd: 0, canc: 0, taxas: 0, nEnt: 0 };
-  peds.filter(ehPedido).forEach(p => {
-    const t = Number(p.total) || 0;
-    if (p.status === "cancelado") { r.canc++; return; }
-    if (!concluido(p)) { r.andamento += t; r.nAnd++; return; }
-    r.total += t; r.n++; if (Number(p.taxa) > 0) { r.taxas += Number(p.taxa); r.nEnt++; } const d = r.dia[p.dia] = r.dia[p.dia] || { v: 0, n: 0 }; d.v += t; d.n++;
-    let resto = t;
-    (Array.isArray(p.pagamentos) ? p.pagamentos : []).forEach(x => { const v = Math.min(Number(x.v) || 0, resto); if (v > 0) { const k = formaPag(x.fp); r.fp[k] = (r.fp[k] || 0) + v; resto -= v; } });
-    if (resto > 0.004) { const k = formaPag(p.pag); r.fp[k] = (r.fp[k] || 0) + resto; }
-  });
-  return r;
-}
-function resumoLanc(a, b) {
-  const l = LANC.filter(x => x.pago !== false && x.data >= a && x.data <= b);
-  const ent = l.filter(x => x.tipo === "entrada"), desp = l.filter(x => x.tipo === "despesa"), cat = {};
-  desp.forEach(x => cat[x.cat || "Outras despesas"] = (cat[x.cat || "Outras despesas"] || 0) + (Number(x.valor) || 0));
-  const soma = a => a.reduce((s, x) => s + (Number(x.valor) || 0), 0);
-  return { l: l.sort((x, y) => (y.data || "").localeCompare(x.data || "") || (y.criado || 0) - (x.criado || 0)), ent: soma(ent), desp: soma(desp), cat };
-}
-function periodo() {
-  const h = hoje(), ym = h.slice(0, 7);
-  if (PER.tipo === "hoje") return { a: h, b: h, t: "Hoje" };
-  if (PER.tipo === "7") return { a: addDias(h, -6), b: h, t: "Últimos 7 dias" };
-  if (PER.tipo === "ant") { const p = addDias(ym + "-01", -1).slice(0, 7); return { a: p + "-01", b: fimMes(p), t: nomeMes(p) }; }
-  if (PER.tipo === "m") return { a: PER.ym + "-01", b: fimMes(PER.ym), t: nomeMes(PER.ym) };
-  return { a: ym + "-01", b: h, t: nomeMes(ym) };
-}
-/* pedidos de dias anteriores vêm do banco; os de hoje já estão no painel (PED) e atualizam na hora */
-async function pedidosDe(a, b) {
-  const h = hoje(), k = a + "_" + b + "_" + h;
-  if (k !== PEDK) { PEDK = k; PEDS = b < h ? await API.pedidos(a, b) : a < h ? await API.pedidos(a, addDias(h, -1)) : []; }
-  const hj = (a <= h && b >= h) ? (Array.isArray(PED) ? PED.filter(p => p.dia === h) : []) : [];
-  return PEDS.filter(p => p.dia !== h).concat(hj);
-}
-const barras = (o, red) => { const e = Object.entries(o).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]), m = Math.max(...e.map(x => x[1]), 1);
-  return e.length ? e.map(([k, v]) => `<div class="gbar${red ? " r" : ""}"><span>${esc(k)}</span><span><i style="width:${(v / m * 100).toFixed(1)}%"></i></span><span>${R(v)}</span></div>`).join("") : `<div class="gvz">Nada no período.</div>`; };
-let finT = null;
-async function desenhaFin() {
-  const P = periodo(); $$("#gfPer button").forEach(b => b.classList.toggle("on", b.dataset.per === PER.tipo)); $("#gfMes").value = PER.tipo === "m" ? PER.ym : "";
-  let peds; try { peds = await pedidosDe(P.a, P.b); } catch (e) { console.warn(e); $("#gfK").innerHTML = `<div class="neg"><small>Erro</small><b style="font-size:14px">Não consegui ler os pedidos. Verifique a internet.</b></div>`; return; }
-  const v = resumoVendas(peds), l = resumoLanc(P.a, P.b), res = v.total + l.ent - l.desp;
-  $("#gfK").innerHTML = `<div><small>Vendas · ${esc(P.t)}</small><b>${R(v.total)}</b></div><div><small>Pedidos concluídos</small><b>${v.n}</b></div><div><small>Ticket médio</small><b>${R(v.n ? v.total / v.n : 0)}</b></div>
-    <div><small>Outras entradas</small><b>${R(l.ent)}</b></div><div class="neg"><small>Despesas</small><b>${R(l.desp)}</b></div><div class="${res >= 0 ? "pos" : "neg"}"><small>Resultado (sobrou)</small><b>${R(res)}</b></div>`
-    + (v.taxas ? `<div><small>Taxas de entrega (já nas vendas)</small><b>${R(v.taxas)}</b></div>` : "")
-    + (v.nAnd ? `<div><small>Em andamento (ainda não conta)</small><b>${R(v.andamento)}</b></div>` : "");
-  $("#gfPag").innerHTML = barras(v.fp); $("#gfCat").innerHTML = barras(l.cat, true);
-  const contas = LANC.filter(x => x.tipo === "despesa" && x.pago === false).sort((x, y) => (x.venc || "").localeCompare(y.venc || "")), h = hoje();
-  $("#gfContas").innerHTML = erroLanc ? `<div class="gvz">${esc(erroLanc)}</div>` : contas.length ? `<table class="gtb"><tr><th>Vence</th><th>Conta</th><th class="hm">Categoria</th><th class="v">Valor</th><th></th></tr>${contas.map(x => `<tr><td class="${x.venc < h ? "neg" : ""}">${dBR(x.venc)}${x.venc < h ? " ⚠️" : x.venc === h ? " (hoje)" : ""}</td><td>${esc(x.desc)}</td><td class="hm">${esc(x.cat)}</td><td class="v">${R(x.valor)}</td><td class="v"><button class="gx ok" data-gpg="${esc(x.id)}">✅ Paguei</button> <button class="gx rm" data-gdl="${esc(x.id)}" aria-label="Apagar">✕</button></td></tr>`).join("")}</table>` : `<div class="gvz">Nenhuma conta em aberto. 👍</div>`;
-  const dias = Object.keys(v.dia).sort().reverse();
-  $("#gfDias").innerHTML = dias.length ? `<table class="gtb"><tr><th>Dia</th><th class="v">Pedidos</th><th class="v">Vendas</th><th class="v hm">Ticket médio</th></tr>${dias.map(d => `<tr><td>${dBR(d)}</td><td class="v">${v.dia[d].n}</td><td class="v">${R(v.dia[d].v)}</td><td class="v hm">${R(v.dia[d].v / v.dia[d].n)}</td></tr>`).join("")}</table>` : `<div class="gvz">Nenhum pedido concluído no período.</div>`;
-  $("#gfLanc").innerHTML = erroLanc ? `<div class="gvz">${esc(erroLanc)}</div>` : l.l.length ? `<table class="gtb"><tr><th>Data</th><th>Descrição</th><th class="hm">Categoria</th><th class="v">Valor</th><th></th></tr>${l.l.map(x => `<tr><td>${dBR(x.data)}</td><td>${esc(x.desc)}</td><td class="hm">${esc(x.cat)}</td><td class="v ${x.tipo === "despesa" ? "neg" : "pos"}">${x.tipo === "despesa" ? "− " : "+ "}${R(x.valor)}</td><td class="v"><button class="gx rm" data-gdl="${esc(x.id)}" aria-label="Apagar">✕</button></td></tr>`).join("")}</table>` : `<div class="gvz">Nenhuma despesa ou entrada lançada no período.</div>`;
-}
-const agendaFin = () => { clearTimeout(finT); finT = setTimeout(() => { if (VIEW === "gfin") desenhaFin(); }, 600); };
-const pd0 = window.posDesenha; window.posDesenha = function () { try { pd0 && pd0.apply(this, arguments); } catch (e) { console.warn(e); } if (VIEW === "gfin") agendaFin(); };
-function formLanc(tipo) {
-  const conta = tipo === "conta", desp = tipo !== "entrada", cats = desp ? CAT_DESP : CAT_ENT;
-  abreM(conta ? "📅 Nova conta a pagar" : desp ? "➖ Nova despesa" : "➕ Nova entrada", `
-    <label for="glD">Descrição</label><input id="glD" placeholder="${conta ? "Ex.: Conta de luz de dezembro" : desp ? "Ex.: Compra no atacadão" : "Ex.: Venda de marmita por fora"}" maxlength="100">
-    <label for="glV">Valor (R$)</label><input id="glV" inputmode="decimal" placeholder="0,00">
-    <label for="glC">Categoria</label><select id="glC">${cats.map(c => `<option>${esc(c)}</option>`).join("")}</select>
-    <label for="glDt">${conta ? "Vencimento" : "Data"}</label><input id="glDt" type="date" value="${hoje()}">
-    ${desp && !conta ? `<label for="glF">Pago com</label><select id="glF"><option value="">—</option>${FPS.map(f => `<option>${f}</option>`).join("")}<option>Boleto</option><option>Transferência</option></select>` : ""}
-    <div class="gerr" id="gfErr"></div><div class="gfb"><button class="big" id="glSalva" data-tipo="${tipo}">💾 Salvar</button></div>`);
-  setTimeout(() => $("#glD").focus(), 50);
-}
-async function salvaLanc(tipo) {
-  const d = $("#glD").value.trim(), v = num($("#glV").value), dt = $("#glDt").value, err = t => $("#gfErr").textContent = t;
-  if (!d) return err("Escreva uma descrição."); if (!(v > 0)) return err("Digite o valor (ex.: 150,00)."); if (!dt) return err("Escolha a data.");
-  const conta = tipo === "conta", x = { tipo: tipo === "entrada" ? "entrada" : "despesa", desc: d, valor: v, cat: $("#glC").value, criado: Date.now(), pago: !conta };
-  if (conta) { x.venc = dt; x.data = ""; } else { x.data = dt; if ($("#glF")) x.forma = $("#glF").value; }
-  const b = $("#glSalva"); b.disabled = true;
-  try { await API.salvarLanc(x); fechaM(); aviso(conta ? "✔ Conta a pagar salva" : "✔ Lançamento salvo"); desenhaFin(); } catch (e) { err(erroTxt(e)); b.disabled = false; }
-}
-
-/* =====================================================================
-   2c) RELATÓRIO DO CONTADOR / IMPOSTO DE RENDA
-   ===================================================================== */
-let REL = null;
-function montaAnos() { const y = +hoje().slice(0, 4); $("#gtAno").innerHTML = [y, y - 1, y - 2].map(a => `<option>${a}</option>`).join(""); }
-async function gerarRel() {
-  const tipo = $("#gtTipo").value, h = hoje();
-  $("#gtMes").style.display = tipo === "mes" ? "" : "none"; $("#gtAno").style.display = tipo === "ano" ? "" : "none";
-  if (!$("#gtMes").value) $("#gtMes").value = addDias(h.slice(0, 7) + "-01", -1).slice(0, 7);
-  let a, b, titulo;
-  if (tipo === "mes") { const ym = $("#gtMes").value; a = ym + "-01"; b = fimMes(ym); titulo = "Relatório de " + nomeMes(ym); }
-  else { const y = $("#gtAno").value; a = y + "-01-01"; b = y + "-12-31"; titulo = "Relatório anual de " + y; }
-  if (b > h) b = h;
-  $("#gtPrev").innerHTML = `<div class="vazio">Calculando…</div>`;
-  let peds; try { peds = a > h ? [] : await API.pedidos(a, b); } catch (e) { $("#gtPrev").innerHTML = `<div class="vazio">Não consegui ler os pedidos. Verifique a internet.</div>`; return; }
-  const v = resumoVendas(peds), l = resumoLanc(a, b), res = v.total + l.ent - l.desp;
-  const linhas = {}; /* por dia (mês) ou por mês (ano) */
-  const k = d => tipo === "mes" ? d : d.slice(0, 7);
-  Object.entries(v.dia).forEach(([d, x]) => { const o = linhas[k(d)] = linhas[k(d)] || { v: 0, n: 0, e: 0, d: 0 }; o.v += x.v; o.n += x.n; });
-  l.l.forEach(x => { const o = linhas[k(x.data)] = linhas[k(x.data)] || { v: 0, n: 0, e: 0, d: 0 }; if (x.tipo === "despesa") o.d += +x.valor || 0; else o.e += +x.valor || 0; });
-  if (tipo === "ano") for (let m = 1; m <= 12; m++) { const ym = a.slice(0, 4) + "-" + String(m).padStart(2, "0"); if (ym <= h.slice(0, 7)) linhas[ym] = linhas[ym] || { v: 0, n: 0, e: 0, d: 0 }; }
-  REL = { tipo, a, b, titulo, v, l, res, linhas, gerado: new Date().toLocaleString("pt-BR", { timeZone: "America/Manaus" }) };
-  $("#gtPrev").innerHTML = relHtml(REL, false);
-}
-function relHtml(r, imp) {
-  const ks = Object.keys(r.linhas).sort(), lbl = x => r.tipo === "mes" ? dBR(x) : MESES[+x.slice(5) - 1][0].toUpperCase() + MESES[+x.slice(5) - 1].slice(1);
-  const tb = (cab, rows, cls) => `<table class="${cls}"><tr>${cab.map((c, i) => `<th${i ? ' class="v"' : ""}>${c}</th>`).join("")}</tr>${rows.join("")}</table>`;
-  const cls = imp ? "t" : "gtb", box = (t, h) => imp ? `<h2>${t}</h2>${h}` : `<div class="gcard"><h4>${t}</h4>${h}</div>`;
-  const fp = Object.entries(r.v.fp).sort((x, y) => y[1] - x[1]), cat = Object.entries(r.l.cat).sort((x, y) => y[1] - x[1]);
-  return (imp ? `<h1>Lanche Paiva</h1><p class="s">${esc(r.titulo)} · período de ${dBR(r.a)} a ${dBR(r.b)}<br>Gerado em ${esc(r.gerado)} pelo painel de gestão</p>` : "")
-    + (imp ? "" : `<div class="gk"><div><small>Receita de vendas</small><b>${R(r.v.total)}</b></div><div><small>Outras entradas</small><b>${R(r.l.ent)}</b></div><div class="neg"><small>Despesas</small><b>${R(r.l.desp)}</b></div><div class="${r.res >= 0 ? "pos" : "neg"}"><small>Resultado</small><b>${R(r.res)}</b></div></div>`)
-    + box("1. Resumo", tb(["Item", "Valor"], [
-      `<tr><td>Receita bruta de vendas (${r.v.n} pedidos concluídos)</td><td class="v">${R(r.v.total)}</td></tr>`,
-      ...(r.v.taxas ? [`<tr><td>&nbsp;&nbsp;dos quais taxas de entrega (${r.v.nEnt} entregas)</td><td class="v">${R(r.v.taxas)}</td></tr>`] : []),
-      `<tr><td>Outras entradas</td><td class="v">${R(r.l.ent)}</td></tr>`,
-      `<tr><td><b>Total de entradas</b></td><td class="v"><b>${R(r.v.total + r.l.ent)}</b></td></tr>`,
-      `<tr><td>Total de despesas pagas</td><td class="v">− ${R(r.l.desp)}</td></tr>`,
-      `<tr><td><b>Resultado do período</b></td><td class="v"><b>${R(r.res)}</b></td></tr>`,
-      `<tr><td>Ticket médio por pedido</td><td class="v">${R(r.v.n ? r.v.total / r.v.n : 0)}</td></tr>`], cls))
-    + box("2. Receita por forma de pagamento", fp.length ? tb(["Forma de pagamento", "Valor", "%"], fp.map(([k2, x]) => `<tr><td>${esc(k2)}</td><td class="v">${R(x)}</td><td class="v">${(x / r.v.total * 100).toFixed(1).replace(".", ",")}%</td></tr>`), cls) : `<p class="gvz">Sem vendas no período.</p>`)
-    + box("3. Despesas por categoria", cat.length ? tb(["Categoria", "Valor", "%"], cat.map(([k2, x]) => `<tr><td>${esc(k2)}</td><td class="v">${R(x)}</td><td class="v">${(x / r.l.desp * 100).toFixed(1).replace(".", ",")}%</td></tr>`), cls) : `<p class="gvz">Nenhuma despesa lançada.</p>`)
-    + box(r.tipo === "mes" ? "4. Movimento por dia" : "4. Movimento mês a mês", ks.length ? tb([r.tipo === "mes" ? "Dia" : "Mês", "Pedidos", "Vendas", "Outras entradas", "Despesas", "Resultado"], ks.map(x => { const o = r.linhas[x]; return `<tr><td>${lbl(x)}</td><td class="v">${o.n}</td><td class="v">${R(o.v)}</td><td class="v">${R(o.e)}</td><td class="v">${R(o.d)}</td><td class="v">${R(o.v + o.e - o.d)}</td></tr>`; }), cls) : `<p class="gvz">Sem movimento.</p>`)
-    + box("5. Despesas e entradas lançadas", r.l.l.length ? tb(["Data", "Tipo", "Categoria", "Descrição", "Valor"], r.l.l.slice().reverse().map(x => `<tr><td>${dBR(x.data)}</td><td class="v">${x.tipo === "despesa" ? "Despesa" : "Entrada"}</td><td class="v">${esc(x.cat)}</td><td class="v">${esc(x.desc)}${x.forma ? " · " + esc(x.forma) : ""}</td><td class="v">${x.tipo === "despesa" ? "− " : ""}${R(x.valor)}</td></tr>`), cls) : `<p class="gvz">Nenhum lançamento.</p>`)
-    + `<p class="${imp ? "n" : "gvz"}">Relatório gerencial gerado a partir dos pedidos concluídos no sistema e dos lançamentos feitos pelo proprietário. Não substitui notas fiscais nem livros contábeis. Pedidos cancelados (${r.v.canc}) não entram na receita.</p>`;
-}
-function pdfRel() {
-  if (!REL) return; const w = window.open("", "_blank");
-  if (!w) { alert("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo."); return; }
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lanche Paiva - ${esc(REL.titulo)}</title><style>
-    @page{size:A4;margin:16mm 14mm}body{font:12.5px/1.45 Arial,Helvetica,sans-serif;color:#111;margin:0 auto;max-width:780px;padding:16px}
-    h1{font-size:22px;margin:0}.s{color:#555;margin:4px 0 14px}h2{font-size:14px;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid #d81f27}
-    table.t{width:100%;border-collapse:collapse}table.t th{text-align:left;background:#f4f4f4;padding:6px;border:1px solid #ddd;font-size:11.5px}
-    table.t td{padding:5px 6px;border:1px solid #ddd}.v{text-align:right;white-space:nowrap}.n{margin-top:20px;font-size:10.5px;color:#666}.gvz{color:#666}
-    </style></head><body>${relHtml(REL, true)}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
-  w.document.close();
-}
-function csvRel() {
-  if (!REL) return; const r = REL, c = v => { v = String(v ?? ""); return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }, n = v => Number(v || 0).toFixed(2).replace(".", ",");
-  const L = [["Lanche Paiva", r.titulo], ["Período", dBR(r.a) + " a " + dBR(r.b)], ["Gerado em", r.gerado], [],
-    ["RESUMO"], ["Receita bruta de vendas", n(r.v.total)], ["Pedidos concluídos", r.v.n], ["Taxas de entrega (incluídas na receita)", n(r.v.taxas)],["Outras entradas", n(r.l.ent)], ["Despesas pagas", n(r.l.desp)], ["Resultado", n(r.res)], [],
-    ["RECEITA POR FORMA DE PAGAMENTO"], ...Object.entries(r.v.fp).map(([k, v]) => [k, n(v)]), [],
-    ["DESPESAS POR CATEGORIA"], ...Object.entries(r.l.cat).map(([k, v]) => [k, n(v)]), [],
-    [r.tipo === "mes" ? "MOVIMENTO POR DIA" : "MOVIMENTO MÊS A MÊS"], [r.tipo === "mes" ? "Dia" : "Mês", "Pedidos", "Vendas", "Outras entradas", "Despesas", "Resultado"],
-    ...Object.keys(r.linhas).sort().map(k => { const o = r.linhas[k]; return [r.tipo === "mes" ? dBR(k) : k, o.n, n(o.v), n(o.e), n(o.d), n(o.v + o.e - o.d)]; }), [],
-    ["LANÇAMENTOS"], ["Data", "Tipo", "Categoria", "Descrição", "Forma", "Valor"],
-    ...r.l.l.slice().reverse().map(x => [dBR(x.data), x.tipo === "despesa" ? "Despesa" : "Entrada", x.cat, x.desc, x.forma || "", (x.tipo === "despesa" ? "-" : "") + n(x.valor)])];
-  const blob = new Blob(["﻿" + L.map(l => l.map(c).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Lanche-Paiva-${r.tipo === "mes" ? r.a.slice(0, 7) : r.a.slice(0, 4)}.csv`;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-}
-
 /* ---------- abrir cada tela ---------- */
 const ABRE = {
   gcard: abreCard,
-  gfin: () => { ligaLanc(); PEDK = ""; desenhaFin(); },
-  gcont: () => { ligaLanc(); if (!$("#gtAno").options.length) montaAnos(); gerarRel(); }
+  gloja: abreLoja
 };
-$("#gtTipo").onchange = gerarRel; $("#gtMes").onchange = gerarRel; $("#gtAno").onchange = gerarRel;
-$("#gtPdf").onclick = pdfRel; $("#gtCsv").onclick = csvRel;
-$("#gfMes").onchange = e => { if (e.target.value) { PER = { tipo: "m", ym: e.target.value }; desenhaFin(); } };
-$("#gfDesp").onclick = () => formLanc("despesa"); $("#gfEnt").onclick = () => formLanc("entrada"); $("#gfConta").onclick = () => formLanc("conta");
 $("#gcNovo").onclick = () => BASE && editaNovo(null);
 $("#gcPz").onclick = () => BASE && abrePizza();
 $("#gcAd").onclick = () => BASE && abreAd();
-$("#gcBr").onclick = abreBairros;
+
 
 /* ---------- cliques ---------- */
 document.addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
-  if (d.per) { PER = { tipo: d.per }; desenhaFin(); return; }
+  if (t.id === "glSalvaL") { salvaLoja(); return; }
   if (d.ged) { editaBase(d.ged); return; }
   if (d.gnv) { editaNovo(d.gnv); return; }
   if (d.goc !== undefined) { const ed = clone(ED); ed.itens = ed.itens || {}; const v = ed.itens[d.goc] || {}; v.oculto = !v.oculto; if (!v.oculto) delete v.oculto; if (Object.keys(v).length) ed.itens[d.goc] = v; else delete ed.itens[d.goc]; salvaED(ed, v.oculto ? "🙈 Produto oculto no cardápio" : "👁️ Produto de volta no cardápio"); return; }
@@ -870,7 +716,7 @@ document.addEventListener("click", async e => {
   if (t.id === "gadNovo") { leAd(); ADF.push(["", 0]); desenhaAd(); return; }
   if (d.gaddel) { leAd(); ADF.splice(+d.gaddel, 1); desenhaAd(); return; }
   if (t.id === "gadSalva") { salvaAd(); return; }
-  if (t.id === "glSalva") { salvaLanc(d.tipo); return; }
+
   if (t.id === "gbrNovo") { leBairros(); BRF.push({ n: "", t: "", oc: false }); const o = $("#gbrOut").checked, g = $("#gbrGr").value; desenhaBairros(o, num(g) || 0); const ns = $$("#gMb .bn"); ns[ns.length - 1].focus(); return; }
   if (d.gbrdel) { leBairros(); BRF.splice(+d.gbrdel, 1); desenhaBairros($("#gbrOut").checked, num($("#gbrGr").value) || 0); return; }
   if (t.id === "gbrAdd") { leBairros(); BRF = BRF.filter(b => String(b.n).trim());
@@ -878,8 +724,6 @@ document.addEventListener("click", async e => {
       const ex = BRF.find(b => b.n.toLowerCase() === n.toLowerCase()); if (ex) ex.t = v; else if (n) BRF.push({ n, t: v, oc: false }); });
     desenhaBairros($("#gbrOut").checked, num($("#gbrGr").value) || 0); return; }
   if (t.id === "gbrSalva") { salvaBairros(); return; }
-  if (d.gpg) { const x = LANC.find(y => y.id === d.gpg); if (x && confirm(`Marcar "${x.desc}" (${R(x.valor)}) como paga hoje?`)) { try { await API.salvarLanc({ ...x, pago: true, data: hoje() }); aviso("✔ Conta paga: entrou nas despesas de hoje"); } catch (er) { alert(erroTxt(er)); } } return; }
-  if (d.gdl) { const x = LANC.find(y => y.id === d.gdl); if (x && confirm(`Apagar "${x.desc}" (${R(x.valor)})?`)) { try { await API.apagarLanc(x.id); aviso("Lançamento apagado"); } catch (er) { alert(erroTxt(er)); } } return; }
 });
 document.addEventListener("change", async e => {
   if (e.target.id !== "gfFile" || !e.target.files[0]) return;
