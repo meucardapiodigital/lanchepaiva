@@ -587,9 +587,9 @@ function mountLogo(el,o){ o=o||{}; el.classList.add("lg3d"); el.classList.add(o.
   <div class="isec" id="iBaudS"><small>Velocidade da porta (baud)</small><select id="iBaud"><option>9600</option><option>19200</option><option>38400</option><option>115200</option></select></div>
   <div class="ist" id="iSt"></div>
   <div class="cbar"><button id="iConecta">🔗 Conectar impressora</button><button id="iTeste">🧾 Imprimir teste</button></div>
-  <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><ol>
+  <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><p style="margin:6px 0 0">A janela "Imprimir" do Chrome só some quando o painel é aberto pelo atalho especial abaixo. Nenhum site consegue desligar essa janela sozinho.</p><ol>
     <li>No Windows, deixe a impressora de bobina como <b>impressora padrão</b> (Configurações › Impressoras › Definir como padrão) e, nas preferências dela, escolha o papel de bobina (80 mm ou 58 mm).</li>
-    <li>Aperte as teclas <b>Windows + R</b>, cole a linha abaixo e clique em OK. São <b>dois tracinhos</b> antes de cada palavra; com um traço só não funciona.<br><code style="user-select:all;word-break:break-all">chrome --kiosk-printing --user-data-dir=C:\PainelLanchePaiva https://meucardapiodigital.github.io/lanchepaiva/painel.html</code></li>
+    <li>Aperte as teclas <b>Windows + R</b>, cole a linha abaixo e clique em OK. São <b>dois tracinhos</b> antes de cada palavra; com um traço só não funciona.<br><code style="user-select:all;word-break:break-all">chrome --kiosk-printing --user-data-dir=C:\PainelLanchePaiva https://meucardapiodigital.github.io/lanchepaiva/painel.html?direto=1</code><br>Ou, mais fácil: <button type="button" id="iAtalho" style="margin-top:6px;padding:6px 10px;border-radius:8px;font-weight:800;cursor:pointer">⬇️ Baixar atalho do painel</button> e abra o arquivo baixado (se o Windows avisar, clique em <b>Mais informações › Executar assim mesmo</b>). Ele cria o ícone <b>Painel Lanche Paiva</b> na área de trabalho e já abre o painel.</li>
     <li>Entre com o e-mail e a senha da loja nessa janela (só na primeira vez) e use sempre ela para o painel. As comandas saem direto na bobina, sem aparecer nenhuma janela.</li></ol></details>
 </div></div>
 <div id="bob" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="bobK"><rect x="0" y="25.5" width="48" height="23"/></clipPath></defs><rect x="10" y="9" width="28" height="9" rx="3" fill="#b47a00"/><rect x="5" y="14" width="38" height="17" rx="5" fill="#f2b705"/><g clip-path="url(#bobK)"><g class="pp"><path d="M14 22h20v20l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6z" fill="#fff"/><path d="M17 30h14M17 33.5h10M17 37h12" stroke="#9a8a7a" stroke-width="1.3"/></g></g><rect x="11" y="24" width="26" height="2.6" rx="1.3" fill="#5e0508"/><circle cx="37.5" cy="19" r="1.8" fill="#22c55e"/></svg><div><b id="bobT">Imprimindo na bobina</b><small id="bobS"></small></div><button id="bobC" style="display:none">Conectar</button></div>
@@ -1330,7 +1330,7 @@ const CON_NM={cabo:"Cabo USB",bt:"Bluetooth",serial:"Porta COM"};
 let BT=null, SP=null, IMP_PEND=[];
 function salvaImp(){ try{ localStorage.setItem(IMPK,JSON.stringify(IMP)); }catch(e){} aplicaPagina(); desenhaImp(); }
 function aplicaPagina(){ let s=$("#pgsz"); if(!s){ s=document.createElement("style"); s.id="pgsz"; document.head.appendChild(s); }
-  s.textContent=IMP.larg==58?"@page{margin:0}#rc{width:48mm!important;padding:1mm 1mm 4mm!important;font-size:11px!important}":"@page{margin:0}#rc{width:72mm!important;padding:2mm 2mm 5mm!important}"; }
+  s.textContent=IMP.larg==58?"@page{margin:0}#rc{width:42mm!important;margin-left:5mm!important;padding:1mm 0 4mm!important;font-size:11px!important}":"@page{margin:0}#rc{width:62mm!important;margin-left:5mm!important;padding:2mm 0 5mm!important}"; }
 const asc=s=>String(s??"").replace(/[ªº°]/g,m=>({"ª":"a","º":"o","°":"o"}[m])).replace(/[·•]/g,"-").replace(/[—–]/g,"-").replace(/[“”]/g,'"').replace(/[‘’]/g,"'").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7e]/g,"").replace(/ +/g," ").trim();
 function quebra(s,w){ const out=[]; let l=""; s.split(" ").forEach(p=>{ while(p.length>w){ if(l){ out.push(l); l=""; } out.push(p.slice(0,w)); p=p.slice(w); } if(!p) return; if(!l) l=p; else if((l+" "+p).length<=w) l+=" "+p; else { out.push(l); l=p; } }); if(l) out.push(l); return out.length?out:[""]; }
 /* comanda como lista de linhas: ["c",texto,negrito,grande] centro · ["r",esq,dir,negrito] · ["t",texto,negrito] · ["d",detalhe] · ["hr"] */
@@ -1369,23 +1369,29 @@ function bobinaAntiga(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=ms
   b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
 async function imprimeOps(ops,rot){ bobina(rot);
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
+  if(!ABERTO_DIRETO&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!imprimeOps._av){ imprimeOps._av=1; setTimeout(()=>toastS("💡 Para imprimir sem a janela de confirmação, abra o painel pelo atalho: menu Impressora › Baixar atalho do painel",7000),1500); }
   FILA_CABO=FILA_CABO.then(()=>imprimeHTML(opsHTML(ops.flatMap(o=>(o[0]==="t"||o[0]==="d")&&String(o[1]).length>120?quebra(String(o[1]),120).map(x=>[o[0],x,o[2]]):[o])))).catch(()=>{}); return FILA_CABO; }
 /* cabo USB: a comanda vai num quadro invisível só com ela, na folha da bobina SEMPRE EM PÉ (80 ou 58 × 297 mm).
    A página não pode ser mais larga que alta: o Chrome deita a folha da impressora (Epson TM-T20X) e a comanda sai de lado. */
 let FILA_CABO=Promise.resolve();
-function imprimeHTML(html){ return new Promise(fim=>{ const W=IMP.larg==58?58:80, CW=IMP.larg==58?48:72, fs=IMP.larg==58?12:13;
+/* A Epson (TM-T20X) só imprime 72 mm dos 80 mm da bobina (48 de 58), e cada driver põe essa faixa num lugar:
+   começando em 0 ou em 4 mm. A comanda fica em 62 mm (42 na de 58) a 5 mm da borda, dentro da faixa nos dois casos.
+   Antes ela tinha 72 mm centralizada e os valores da direita saíam cortados. */
+function imprimeHTML(html){ return new Promise(fim=>{ const W=IMP.larg==58?58:80, CW=IMP.larg==58?42:62, ML=5, fs=IMP.larg==58?11:12;
   const f=document.createElement("iframe"); f.setAttribute("aria-hidden","true"); f.tabIndex=-1;
   f.style.cssText=`position:fixed;left:0;bottom:0;width:${W}mm;height:20px;border:0;opacity:0;pointer-events:none;z-index:-1`;
   document.body.appendChild(f); const w=f.contentWindow, d=w.document;
   d.open(); d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Comanda</title><style>
 *{margin:0;padding:0;box-sizing:border-box}html,body{background:#fff;color:#000}
-body{width:${CW}mm;margin:0 auto;padding:1mm 0 6mm;font:700 ${fs}px/1.35 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{width:${CW}mm;margin:0 0 0 ${ML}mm;padding:1mm 0 6mm;font:700 ${fs}px/1.35 Arial,Helvetica,sans-serif;overflow-wrap:anywhere;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .c{text-align:center}.b{font-weight:900}.g{font-size:1.45em}.d{padding-left:10px}
-hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1}.r span:last-child{white-space:nowrap}body>*{break-inside:avoid}
+hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-content:space-between;gap:6px}.r span:first-child{flex:1;min-width:0}.r span:last-child{white-space:nowrap;padding-right:.5mm}body>*{break-inside:avoid}
 @page{size:${W}mm 297mm;margin:0}
 </style></head><body>${html}</body></html>`); d.close();
   let feito=false; const acaba=()=>{ if(feito) return; feito=true; setTimeout(()=>{ f.remove(); fim(); },300); };
-  setTimeout(()=>{ try{ w.addEventListener("afterprint",acaba);
+  setTimeout(()=>{ try{ const mm=Math.ceil(d.documentElement.scrollHeight*25.4/96)+12, pg=d.createElement("style");
+      pg.textContent=`@page{size:${W}mm ${Math.max(W+20,mm)}mm;margin:0}`; d.head.appendChild(pg);
+      w.addEventListener("afterprint",acaba);
       /* com o painel atrás de outra janela o navegador não desenha a tela: o tempo garante que imprime do mesmo jeito */
       let foi=false; const vai=()=>{ if(foi) return; foi=true; try{ w.focus(); w.print(); }catch(e){} setTimeout(acaba,20000); };
       requestAnimationFrame(()=>requestAnimationFrame(vai)); setTimeout(vai,400); }
@@ -1406,6 +1412,20 @@ function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b
   else { ok=!!SP; t=ok?"✅ Porta COM conectada":"⚪ Toque em Conectar impressora e escolha a porta"; }
   if(err&&!/sem-impressora/.test(err.message||"")){ st.className="ist er"; st.textContent="⚠️ "+(err.message||"Não foi possível conectar"); } else { st.className="ist"+(ok?" ok":""); st.textContent=t; }
   $("#bImp").style.color=""; $("#bImp").textContent=`🖨️ Impressora · ${IMP.con==="cabo"?"cabo":IMP.con==="bt"?"Bluetooth":"COM"} ${IMP.larg}mm`; }
+/* .bat que cria o atalho "Painel Lanche Paiva" (Chrome com --kiosk-printing = imprime sem a janela) e já abre o painel */
+const URL_DIRETO="https://meucardapiodigital.github.io/lanchepaiva/painel.html?direto=1";
+const ABERTO_DIRETO=/[?&]direto=1/.test(location.search);
+function baixaAtalho(){ const A=`--kiosk-printing --user-data-dir=C:\\PainelLanchePaiva ${URL_DIRETO}`;
+  const bat=["@echo off",
+    'set "CH=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not exist "%CH%" set "CH=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not exist "%CH%" set "CH=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not exist "%CH%" ( echo Google Chrome nao encontrado. Instale o Chrome e tente de novo. & pause & exit /b )',
+    `powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\Painel Lanche Paiva.lnk');$s.TargetPath=$env:CH;$s.Arguments='${A}';$s.IconLocation=$env:CH+',0';$s.Save()"`,
+    `start "" "%CH%" ${A}`,""].join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([bat],{type:"application/octet-stream"})); a.download="Painel Lanche Paiva.bat";
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  toastS("⬇️ Atalho baixado: abra o arquivo \"Painel Lanche Paiva.bat\"",5000); }
 function autoConecta(){ if(IMP.con==="bt") btConecta(false).then(()=>desenhaImp()).catch(()=>{}); if(IMP.con==="serial") spPorta(false).catch(()=>{}); }
 
 /* nova versão da impressão: mesma comanda de antes, agora em formato de bobina e sem janela quando possível */
@@ -1442,6 +1462,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
     case "bImp": desenhaImp(); $("#mImp").classList.add("on"); document.body.classList.remove("sbOpen"); return;
     case "iConecta": conectaImp(); return;
     case "iTeste": imprimeOps(testeOps(),"Teste"); return;
+    case "iAtalho": baixaAtalho(); return;
     case "bobC": $("#bob").classList.remove("on"); if(IMP.con==="cabo"){ const f=IMP_PEND.splice(0); f.forEach(([o,r])=>imprimeOps(o,r)); } else conectaImp(); return;
     case "sbMenu": document.body.classList.toggle("sbOpen"); return; } });
 $("#iBaud").onchange=()=>{ IMP.baud=+$("#iBaud").value; if(SP){ SP.close().catch(()=>{}); SP=null; } salvaImp(); };
