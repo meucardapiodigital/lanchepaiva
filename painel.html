@@ -588,6 +588,13 @@ body:not(.claro) .cdinfo{color:#4ade80}#cDesc{color:#16a34a}
 .mcf{border:1px solid #d81f27;border-radius:14px;padding:14px;margin:4px 0 14px;display:grid;gap:6px;background:var(--ve2);color:var(--tx)}.mcf>b{font-size:17px}.mcf>span{font-size:13.5px}.mcf .mbt{margin-top:8px}.mbt #mmLibS{background:#0a8f1e;box-shadow:none}
 #plPrev{justify-content:center;min-height:120px;align-items:center;color:var(--mu);font-size:13.5px}#plPrev canvas{width:min(250px,70vw);height:auto;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.22)}.mpc{text-align:center}.mb2.vmz{background:#d81f27;box-shadow:none}.mbt #mmLib{background:#0a8f1e;box-shadow:none}
 @media(max-width:900px){#mesasQ{padding:14px 14px 0}#mesasQ .bl{padding:15px 13px}.mgrid{grid-template-columns:1fr 1fr!important;gap:10px!important}#mesasQ .bh2 .sp{display:none}#mPlacas{width:100%}}
+/* minimizar as partes da tela Pedidos (os pedidos do topo ficam sempre abertos) */
+.mnz{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:8px 13px;border:1px solid var(--ln2);border-radius:11px;background:var(--cbg);color:var(--tx);font:inherit;font-size:13px;font-weight:700;white-space:nowrap}.mnz:hover{border-color:#f2b705}
+.mnz:after{content:"";width:8px;height:8px;margin:4px 2px 0 1px;border:solid currentColor;border-width:2px 0 0 2px;transform:rotate(45deg);transition:transform .18s}.fechd .mnz:after{margin-top:-4px;transform:rotate(225deg)}
+.fechd>:not(.hh):not(.bh2),.fechd>.hh>.ih,.fechd>.bh2>.vsw,.fechd>.bh2>#mPlacas{display:none!important}.fechd>.hh,.fechd>.bh2{margin-bottom:0}.rc2:has(.fechd){align-items:start}.bh2 .vsw{margin-left:auto}
+#kpQ{padding:20px 28px 0}#kpQ .hh{align-items:center}#kpQ .kpis{padding:0}#hist .hh{align-items:center}#hist.fechd{padding-bottom:4px}
+@media(max-width:1180px){#hist .hh>:first-child{flex:1;min-width:0}#hist .hh .ih{order:2;flex:1 1 100%;justify-content:flex-start}}
+@media(max-width:900px){#kpQ{padding:18px 14px 0}.bl .bh2 h3{flex:1}.b-t .bh2 .vsw{order:2;margin:0}#mesasQ .mleg{order:2;flex:1 1 100%}#mPlacas{order:3}}
 </style>
 </head>
 <body class="claro">
@@ -634,30 +641,32 @@ body:not(.claro) .cdinfo{color:#4ade80}#cDesc{color:#16a34a}
     <div id="somBar">O navegador bloqueou o som. Toque para ativar os alertas de novos pedidos. <button id="bAtiva">Ativar som</button></div>
     <div id="pview">
       <div class="ola"><h2 id="ola">Olá!</h2><p>Veja como está a loja agora.</p></div>
+      <div class="fbar"><div class="chips" id="chips"></div><span class="sp"></span><div class="vsw"><button data-vm="quadro">Quadro</button><button data-vm="lista">Lista</button></div></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="cols" id="cols"></div>
+      <div id="lista" class="lst"></div>
+      <section id="hist" data-mnz="feitos">
+        <div class="hh"><div><h2>Pedidos feitos</h2><p id="hRes"></p></div>
+          <div class="ih"><input id="hBusca" placeholder="Nome, nº, bairro ou motoboy" aria-label="Buscar pedido"><select id="hSt" aria-label="Situação"><option value="">Todos</option><option value="and">Em andamento</option><option value="entregue">Finalizados</option><option value="cancelado">Cancelados</option></select><select id="hModo" aria-label="Tipo"><option value="">Entrega, retirada e mesa</option><option value="entrega">Entrega</option><option value="retirada">Retirada</option><option value="mesa">Mesa</option></select><input type="date" id="hData" aria-label="Dia"></div><button class="mnz" type="button"></button></div>
+        <div id="hLista"></div>
+      </section>
+      <section id="mesasQ"><div class="bl" data-mnz="mesas">
+        <div class="bh2"><h3>Mesas</h3><span class="mleg"><span class="lv"><i></i><b id="mLiv">0</b> <span id="mLivT">disponíveis</span></span><span class="lo"><i></i><b id="mOcu">0</b> <span id="mOcuT">ocupadas</span></span></span><span class="sp"></span><button class="tb" id="mPlacas">Baixar todas as plaquinhas</button><button class="mnz" type="button"></button></div>
+        <div id="mGrid" class="mgrid"></div></div>
+      </section>
+      <section id="kpQ" data-mnz="numeros"><div class="hh"><div><h2>Resumo do dia</h2></div><button class="mnz" type="button"></button></div>
       <div class="kpis">
         <div class="kpi"><div class="kt"><i class="r"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i><small>Pedidos hoje</small></div><div class="kv"><b id="kQ">0</b><span class="spk" id="sQ"></span></div><p id="oQ"></p></div>
         <div class="kpi"><div class="kt"><i class="y"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.500c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .9-3 2.400 0 3.400 6 1.700 6 5.100 0 1.500-1.300 2.500-3 2.500-1.500 0-2.600-.6-3.200-1.700M12 5v14"/></svg></i><small>Faturamento hoje</small></div><div class="kv"><b id="kV">R$ 0,00</b><span class="spk" id="sV"></span></div><p id="oV"></p></div>
         <div class="kpi"><div class="kt"><i class="m"><svg viewBox="0 0 24 24"><path d="M3 4h3l2.500 11h9.500l2-8H7M10 20h.01M17 20h.01"/></svg></i><small>Valor médio por pedido</small></div><div class="kv"><b id="kT">R$ 0,00</b></div><p id="oT"></p></div>
         <div class="kpi"><div class="kt"><i class="g"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></i><small>Em andamento</small></div><div class="kv"><b id="kA">0</b></div><p id="oA"></p></div>
       </div>
-      <div class="fbar"><div class="chips" id="chips"></div><span class="sp"></span><div class="vsw"><button data-vm="quadro">Quadro</button><button data-vm="lista">Lista</button></div></div>
-      <div class="tabs" id="tabs"></div>
-      <div class="cols" id="cols"></div>
-      <div id="lista" class="lst"></div>
-      <section id="hist">
-        <div class="hh"><div><h2>Pedidos feitos</h2><p id="hRes"></p></div>
-          <div class="ih"><input id="hBusca" placeholder="Nome, nº, bairro ou motoboy" aria-label="Buscar pedido"><select id="hSt" aria-label="Situação"><option value="">Todos</option><option value="and">Em andamento</option><option value="entregue">Finalizados</option><option value="cancelado">Cancelados</option></select><select id="hModo" aria-label="Tipo"><option value="">Entrega, retirada e mesa</option><option value="entrega">Entrega</option><option value="retirada">Retirada</option><option value="mesa">Mesa</option></select><input type="date" id="hData" aria-label="Dia"></div></div>
-        <div id="hLista"></div>
-      </section>
-      <section id="mesasQ"><div class="bl">
-        <div class="bh2"><h3>Mesas</h3><span class="mleg"><span class="lv"><i></i><b id="mLiv">0</b> <span id="mLivT">disponíveis</span></span><span class="lo"><i></i><b id="mOcu">0</b> <span id="mOcuT">ocupadas</span></span></span><span class="sp"></span><button class="tb" id="mPlacas">Baixar todas as plaquinhas</button></div>
-        <div id="mGrid" class="mgrid"></div></div>
       </section>
       <section id="res">
-        <div class="rc2"><div class="bl b-t"><div class="bh2"><h3 id="gTit">Faturamento por hora</h3><div class="vsw"><button data-gm="v">Faturamento</button><button data-gm="q">Pedidos</button></div></div><div id="gHora" class="gho"></div></div>
-          <div class="bl"><div class="bh2"><h3>Vendas por categoria</h3></div><div id="gCat"></div></div></div>
-        <div class="rc2 r2"><div class="bl"><div class="bh2"><h3>Mais pedidos hoje</h3></div><div id="gTop"></div></div>
-          <div class="bl"><div class="bh2"><h3>Situação dos pedidos</h3></div><div id="gStt"></div></div></div>
+        <div class="rc2"><div class="bl b-t" data-mnz="hora"><div class="bh2"><h3 id="gTit">Faturamento por hora</h3><div class="vsw"><button data-gm="v">Faturamento</button><button data-gm="q">Pedidos</button></div><button class="mnz" type="button"></button></div><div id="gHora" class="gho"></div></div>
+          <div class="bl" data-mnz="categoria"><div class="bh2"><h3>Vendas por categoria</h3><button class="mnz" type="button"></button></div><div id="gCat"></div></div></div>
+        <div class="rc2 r2"><div class="bl" data-mnz="mais"><div class="bh2"><h3>Mais pedidos hoje</h3><button class="mnz" type="button"></button></div><div id="gTop"></div></div>
+          <div class="bl" data-mnz="situacao"><div class="bh2"><h3>Situação dos pedidos</h3><button class="mnz" type="button"></button></div><div id="gStt"></div></div></div>
       </section>
     </div>
     <section id="mesas" class="vw"></section>
@@ -1794,6 +1803,10 @@ addEventListener("resize",()=>{ clearTimeout(desenhaRes.t); desenhaRes.t=setTime
   window.posDesenha=()=>{ const h=hojeISO(); if(h!==hj){ if($("#hData").value===hj) $("#hData").value=h; if($("#mData").value===hj) $("#mData").value=h; hj=h; } pd&&pd(); desenhaRes(); }; }
 /* o botão Disponível / Indisponível do cardápio é redesenhado sempre que muda */
 desenhaItens=()=>{ window.redesenhaCard&&redesenhaCard(); };
+/* minimizar: cada parte lembra como o dono deixou (fica salvo neste aparelho) */
+{ const K="lanchepaiva_minimizados"; let M={}; try{ M=JSON.parse(localStorage.getItem(K))||{}; }catch(e){}
+  const poe=el=>{ const f=!!M[el.dataset.mnz], b=el.querySelector(".mnz"), n=el.querySelector("h2,h3").textContent.trim(); el.classList.toggle("fechd",f); b.textContent=f?"Abrir":"Minimizar"; b.setAttribute("aria-expanded",String(!f)); b.setAttribute("aria-label",(f?"Abrir ":"Minimizar ")+n); };
+  $$("[data-mnz]").forEach(el=>{ poe(el); el.querySelector(".mnz").onclick=()=>{ M[el.dataset.mnz]=M[el.dataset.mnz]?0:1; try{ localStorage.setItem(K,JSON.stringify(M)); }catch(e){} poe(el); if(!M[el.dataset.mnz]) desenhaRes(); }; }); }
 desenhaImp(); desenhaAuto(); if($("#app").style.display==="block") mostra("pedidos");
 </script>
 </body>
