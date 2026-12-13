@@ -689,7 +689,7 @@ body:not(.claro) .cdinfo{color:#4ade80}#cDesc{color:#16a34a}
 
 <div id="mMesa" class="mdl"><div class="bx"><div class="mh"><h3>🍽️ Mesa <span id="mmNum"></span></h3><button class="xx" data-fecha="mMesa" aria-label="Fechar">✕</button></div><div id="mmCorpo"></div></div></div>
 <div id="mImp" class="mdl"><div class="bx"><div class="mh"><h3>Impressora</h3><button class="xx" data-fecha="mImp" aria-label="Fechar">✕</button></div>
-  <button class="aut" id="bAuto"><span><b>Imprimir automaticamente</b><small>Chegou pedido, saem 2 vias sozinhas: uma da cozinha e uma da entrega. Pedido de mesa é aceito na hora.</small></span><u class="chv"><s></s></u></button>
+  <button class="aut" id="bAuto"><span><b>Imprimir automaticamente</b><small>Aceitou o pedido, saem 2 vias sozinhas: uma da cozinha e uma da entrega. Pedido de mesa é aceito e impresso na hora.</small></span><u class="chv"><s></s></u></button>
   <div class="isec"><small>Como a impressora está ligada</small><div class="iopt"><button data-icon="cabo">🔌 Cabo USB</button><button data-icon="bt">📶 Bluetooth</button><button data-icon="serial">🔗 Porta COM</button></div><div class="idesc" id="iDesc"></div></div>
   <div class="isec"><small>Largura da bobina</small><div class="iopt"><button data-ilarg="80">80 mm</button><button data-ilarg="58">58 mm</button></div></div>
   <div class="isec" id="iBaudS"><small>Velocidade da porta (baud)</small><select id="iBaud"><option>9600</option><option>19200</option><option>38400</option><option>115200</option></select></div>
@@ -862,8 +862,10 @@ $$(".lgi").forEach((e,i)=>{ e.className="lgi lgimg"+(i===0?" pop":""); e.innerHT
 const COLS=[["recebido","Novos"],["preparo","Em preparo"],["pronto","Prontos"],["saiu","Saiu / indo p/ mesa"]];
 let PED_OK=false, PED=[], ALTS=[], OFF=null, SOM=true, ABA="recebido";
 /* ---------- impressão automática (comanda direto na cozinha) ---------- */
-let AUTO=true; try{ AUTO=localStorage.getItem("painel_autoprint")!=="0"; }catch(e){} /* chegou pedido, saem 2 vias: cozinha e entrega */
+let AUTO=true; try{ AUTO=localStorage.getItem("painel_autoprint")!=="0"; }catch(e){} /* aceitou o pedido, saem 2 vias: cozinha e entrega */
 const IMPRESSOS=new Set(), IMP_ACEITO=new Set(), FILA=[]; let imprimindo=false, PRIMEIRA=true;
+/* a comanda automática só sai depois do aceite. Quem aceita neste aparelho imprime depois do WhatsApp; aceito em outro aparelho, imprime ao ver a mudança */
+const ACEITE_AQUI=new Set();
 function desenhaAuto(){ const b=$("#bAuto"); b.classList.toggle("lig",AUTO); b.setAttribute("aria-pressed",AUTO); const n=$("#nImp"); if(n) n.textContent=AUTO?"automática":""; }
 function filaImprime(p){ if(IMPRESSOS.has(p.id)) return; IMPRESSOS.add(p.id); IMP_ACEITO.add(p.id); FILA.push(p); if(!imprimindo) proxImp(); }
 function proxImp(){ const p=FILA.shift(); if(!p){ imprimindo=false; return; } imprimindo=true; setTimeout(()=>{ imprimir(p); setTimeout(proxImp,800); },400); }
@@ -904,7 +906,7 @@ function iniciar(){ $("#login").style.display="none"; $("#app").style.display="b
 let DIA_OUVINDO="";
 function ligaPedidos(){ DIA_OUVINDO=diasAbertos().join(",");
   OFF&&OFF(); OFF=DB.ouvirHoje(lista=>{ PED_OK=true; lista.forEach(p=>{ if(p.alteraDe&&!p.alteracaoDe) p.alteracaoDe=p.alteraDe; }); ALTS=lista.filter(p=>p.alteracaoDe); lista=lista.filter(p=>!p.alteracaoDe); const antes=new Set(PED.map(p=>p.id)), stAnt=new Map(PED.map(p=>[p.id,p.status])); PED=lista.sort((a,b)=>a.criado-b.criado);
-    if(PRIMEIRA){ PRIMEIRA=false; lista.forEach(p=>IMPRESSOS.add(p.id)); } else if(imprimeAqui()) lista.filter(p=>p.status==="recebido"&&p.modo!=="mesa"&&!IMPRESSOS.has(p.id)&&!(p.hist&&p.hist.impresso)).forEach(filaImprime); /* chegou pedido: 2 vias na hora (mesa sai ao ser aceita, logo em seguida) */
+    if(PRIMEIRA){ PRIMEIRA=false; lista.filter(p=>p.status!=="recebido").forEach(p=>IMPRESSOS.add(p.id)); } else if(imprimeAqui()) lista.filter(p=>p.status==="preparo"&&!ACEITE_AQUI.has(p.id)&&!ACEITANDO.has(p.id)&&!(p.modo==="mesa"&&p.aceiteAuto)&&!IMP_ACEITO.has(p.id)&&!IMPRESSOS.has(p.id)&&!(p.hist&&p.hist.impresso)).forEach(filaImprime); /* mesa aceita sozinha: quem imprime é aceitaMesa */
     PED.filter(p=>!antes.has(p.id)&&p.status==="recebido"&&antes.size).forEach(p=>{ if(document.hidden&&"Notification" in window&&Notification.permission==="granted") try{ new Notification(`Novo pedido #${p.num}`,{body:`${p.cliente.nome} · ${R(p.total)}`,icon:undefined}); }catch(e){} });
     PED.filter(p=>p.status==="cancelado"&&p.canceladoPor==="cliente"&&stAnt.has(p.id)&&stAnt.get(p.id)!=="cancelado").forEach(avisoCanc);
     desenha(); alarmeChk(); autoCancela(); aceitaMesas(); }, ()=>semPermissao()); }
@@ -942,7 +944,7 @@ $("#toque").onclick=liberaSom;
 /* mantém a tela do celular/tablet acesa enquanto o painel está aberto */
 let WL=null; async function acorda(){ try{ if("wakeLock" in navigator&&!WL){ WL=await navigator.wakeLock.request("screen"); WL.addEventListener("release",()=>{ WL=null; }); } }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ acorda(); alarmeChk(); } });
-$("#bAuto").onclick=()=>{ AUTO=!AUTO; try{ localStorage.setItem("painel_autoprint",AUTO?"1":"0"); }catch(e){} desenhaAuto(); if(AUTO) PED.forEach(p=>IMPRESSOS.add(p.id)); };
+$("#bAuto").onclick=()=>{ AUTO=!AUTO; try{ localStorage.setItem("painel_autoprint",AUTO?"1":"0"); }catch(e){} desenhaAuto(); if(AUTO) PED.filter(p=>p.status!=="recebido").forEach(p=>IMPRESSOS.add(p.id)); };
 desenhaAuto();
 
 /* ---------- desenho ---------- */
@@ -1050,7 +1052,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("button");
   if(d.pr){ const p=PED.find(x=>x.id===d.pr); p&&imprimir(p); return; }
   if(d.zap){ const p=PED.find(x=>x.id===d.zap); p&&enviaZap(p); return; }
   if(d.st){ if(d.st==="cancelado"&&!confirmaCanc(d.id)) return;
-    b.disabled=true; try{ await DB.status(d.id,d.st); { const x=HISTD.find(y=>y.id===d.id); if(x){ x.status=d.st; desenhaHist(); } } if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p){ if(p.modo!=="mesa") avisaCliente(p); if(imprimeAqui()&&!IMP_ACEITO.has(p.id)&&!(p.hist&&p.hist.impresso)){ IMP_ACEITO.add(p.id); imprimir({...p,status:"preparo"}); } /* só se chegou com o painel fechado e ainda não saiu */ } } }catch(err){ alert(ERRO(err)); b.disabled=false; } return; }
+    b.disabled=true; if(d.st==="preparo") ACEITE_AQUI.add(d.id); try{ await DB.status(d.id,d.st); { const x=HISTD.find(y=>y.id===d.id); if(x){ x.status=d.st; desenhaHist(); } } if(d.st==="entregue"){ const p=PED.find(x=>x.id===d.id); if(p&&p.modo!=="mesa") lancaVenda({...p,status:"entregue"}); } if(d.st==="preparo"){ const p=PED.find(x=>x.id===d.id); if(p){ if(p.modo!=="mesa") avisaCliente(p); if(imprimeAqui()&&!IMP_ACEITO.has(p.id)&&!(p.hist&&p.hist.impresso)){ filaImprime({...p,status:"preparo"}); } } } }catch(err){ alert(ERRO(err)); b.disabled=false; } finally{ ACEITE_AQUI.delete(d.id); } return; }
   if(b.id==="bTeste"){ const n=["Ana","Bruno","Carla","Diego"][Math.floor(Math.random()*4)], t=Date.now();
     await DB.criar({loja:LOJA_ID,num:novoNumero(),dia:hojeISO(),criado:t,status:"recebido",hist:{recebido:t},cliente:{nome:n+" (teste)",tel:"(92) 99999-0000"},modo:"entrega",
       end:{rua:"Rua das Flores, 120",num:"",bairro:"Coroado",comp:"",ref:"Perto da escola",loc:""},itens:[{n:"X-Salada",det:["Adicionais: Bacon"],q:2,p:21},{n:"Pizza Grande",det:["Sabores: Calabresa e Mista"],q:1,p:60}],
@@ -1587,11 +1589,11 @@ function bobinaAntiga(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=ms
   b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
 /* ---- impressão direta: programa da Lima Tech neste computador (cabo USB, sem a janela do navegador) ---- */
 const PRG="http://localhost:8799"; let PRG_ST=null, PRG_FILA=Promise.resolve();
-async function prgPede(caminho,corpo){ const c=new AbortController(), t=setTimeout(()=>c.abort(),corpo?12000:6000);
+async function prgPede(caminho,corpo,espera){ const c=new AbortController(), t=setTimeout(()=>c.abort(),espera||(corpo?12000:6000));
   try{ const r=await fetch(PRG+caminho+(IMP.prgNome?"?impressora="+encodeURIComponent(IMP.prgNome):""),corpo?{method:"POST",body:corpo,headers:{"Content-Type":"application/octet-stream"},cache:"no-store",signal:c.signal}:{cache:"no-store",signal:c.signal}), j=await r.json();
     if(!r.ok||!j.ok){ const e=new Error(j.erro||"O programa de impressão recusou a comanda"); throw e; } return j; }
   finally{ clearTimeout(t); } }
-async function prgVe(){ try{ PRG_ST=await prgPede("/status"); }catch(e){ PRG_ST=null; } desenhaPrg(); return PRG_ST; }
+async function prgVe(espera){ try{ PRG_ST=await prgPede("/status",null,espera); }catch(e){ PRG_ST=null; } desenhaPrg(); return PRG_ST; }
 /* uma comanda de cada vez; devolve false quando o programa não imprimiu (aí o painel usa a janela do navegador, para o pedido não se perder) */
 function prgImprime(ops){ const b=opsESC(ops), v=PRG_FILA.then(async()=>{ try{ const j=await prgPede("/imprimir",b); if(j.desligada) toastS("⚠️ A impressora parece desligada ou sem papel. A comanda sai quando ela voltar.",8000); return true; }
     catch(e){ console.warn("impressão direta",e); PRG_ST=null; desenhaPrg(); toastS("⚠️ O programa de impressão não respondeu. Veja em Impressora.",8000); return false; } }); PRG_FILA=v; return v; }
@@ -1603,7 +1605,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.
   if(b.id==="bImp"){ desenhaPrg(); if(IMP.prg) prgVe(); return; }
   if(b.id==="iPrgDes"){ IMP.prg=false; salvaImp(); desenhaPrg(); return; }
   b.disabled=true; $("#iPrgSt").className="ist"; $("#iPrgSt").textContent="Procurando… se o navegador perguntar, toque em Permitir";
-  const s=await prgVe(); b.disabled=false; if(s){ IMP.prg=true; salvaImp(); desenhaPrg(); toastS("✅ Impressão direta ativada neste computador",3500); }
+  const s=await prgVe(60000); b.disabled=false; /* 1 minuto: dá tempo de tocar em Permitir */ if(s){ IMP.prg=true; salvaImp(); desenhaPrg(); toastS("✅ Impressão direta ativada neste computador",3500); }
   else { const x=$("#iPrgSt"); x.className="ist er"; let neg=false; for(const n of ["loopback-network","local-network-access"]) try{ neg=neg||(await navigator.permissions.query({name:n})).state==="denied"; }catch(q){}
     x.textContent=neg?"⚠️ O navegador está bloqueando. Toque no ícone ao lado do endereço do painel, abra Configurações do site e deixe o acesso a dispositivos locais em Permitir. Depois tente de novo.":"⚠️ Não encontrei o programa. Instale pelo passo 1 e, se o navegador perguntar sobre a rede local, toque em Permitir."; } });
 document.addEventListener("change",e=>{ if(e.target.id==="iPrgSel"){ IMP.prgNome=e.target.value; salvaImp(); prgVe(); } });
