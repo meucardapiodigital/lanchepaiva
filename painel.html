@@ -697,10 +697,12 @@ body:not(.claro) .cdinfo{color:#4ade80}#cDesc{color:#16a34a}
   <div class="cbar"><button id="iConecta">🔗 Conectar impressora</button><button id="iTeste">🧾 Imprimir teste</button></div>
   <div class="idesc" id="iBtAj" style="margin-top:10px"><button class="tb" id="iBle" style="margin-bottom:8px">📡 Não apareceu? Buscar impressora Bluetooth BLE</button>
     <div><b>Se a impressora não aparecer na lista:</b><br>1️⃣ Ligue a impressora e deixe perto do aparelho.<br>2️⃣ <b>Pareie a impressora</b> no Bluetooth do celular ou do computador (Configurações › Bluetooth › parear; se pedir senha, use <b>0000</b> ou <b>1234</b>).<br>3️⃣ No celular Android, deixe a <b>Localização</b> ligada e permita "Dispositivos por perto" para o Chrome.<br>4️⃣ Volte aqui e toque em <b>Buscar impressora Bluetooth</b>. Escolha a impressora uma vez só: depois as comandas saem sozinhas, sem perguntar nada.</div></div>
-  <details class="idet" id="iKiosk"><summary>Cabo USB: imprimir direto, sem a janela do navegador</summary><p style="margin:6px 0 0">A janela "Imprimir" do Chrome só some quando o painel é aberto pelo atalho especial abaixo. Nenhum site consegue desligar essa janela sozinho.</p><ol>
-    <li>No Windows, deixe a impressora de bobina como <b>impressora padrão</b> (Configurações › Impressoras › Definir como padrão) e, nas preferências dela, escolha o papel de bobina (80 mm ou 58 mm).</li>
-    <li>Aperte as teclas <b>Windows + R</b>, cole a linha abaixo e clique em OK. São <b>dois tracinhos</b> antes de cada palavra; com um traço só não funciona.<br><code style="user-select:all;word-break:break-all">chrome --kiosk-printing --user-data-dir=C:\PainelLanchePaiva https://meucardapiodigital.github.io/lanchepaiva/painel.html?direto=1</code><br>Ou, mais fácil: <button type="button" id="iAtalho" style="margin-top:6px;padding:6px 10px;border-radius:8px;font-weight:800;cursor:pointer">⬇️ Baixar atalho do painel</button> e abra o arquivo baixado (se o Windows avisar, clique em <b>Mais informações › Executar assim mesmo</b>). Ele cria o ícone <b>Painel Lanche Paiva</b> na área de trabalho e já abre o painel.</li>
-    <li>Entre com o e-mail e a senha da loja nessa janela (só na primeira vez) e use sempre ela para o painel. As comandas saem direto na bobina, sem aparecer nenhuma janela.</li></ol></details>
+  <div class="idet" id="iKiosk"><style>#iSt:empty{display:none}</style><b style="display:block;margin:14px 0 6px;font-size:15px">Impressão direta, sem a janela do navegador</b>
+    <div class="ist" id="iPrgSt"></div>
+    <select id="iPrgSel" aria-label="Impressora" style="display:none;width:100%;padding:10px;border-radius:10px;margin:8px 0"></select>
+    <ol id="iPrgPasso" style="margin:8px 0"><li><a href="Instalar-Impressao-Direta.bat" download style="color:#257de0;font-weight:700">Baixe o programa de impressão</a> no computador da impressora e dê dois cliques nele. Se o Windows avisar, toque em <b>Mais informações</b> e <b>Executar assim mesmo</b>.</li>
+      <li>Volte aqui e toque em <b>Ativar neste computador</b>. Se o navegador perguntar, toque em <b>Permitir</b>. É uma vez só.</li></ol>
+    <div class="cbar"><button id="iPrgAt">Ativar neste computador</button><button id="iPrgDes" style="display:none">Desativar</button></div></div>
 </div></div>
 <div id="bob" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="bobK"><rect x="0" y="25.5" width="48" height="23"/></clipPath></defs><rect x="10" y="9" width="28" height="9" rx="3" fill="#b47a00"/><rect x="5" y="14" width="38" height="17" rx="5" fill="#d4aa5c"/><g clip-path="url(#bobK)"><g class="pp"><path d="M14 22h20v20l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6z" fill="#fff"/><path d="M17 30h14M17 33.5h10M17 37h12" stroke="#9a8a7a" stroke-width="1.3"/></g></g><rect x="11" y="24" width="26" height="2.6" rx="1.3" fill="#5e0508"/><circle cx="37.5" cy="19" r="1.8" fill="#22c55e"/></svg><div><b id="bobT">Imprimindo na bobina</b><small id="bobS"></small></div><button id="bobC" style="display:none">Conectar</button></div>
 <div id="mCalc" class="mdl"><div class="bx"><div class="mh"><h3>Dividir conta · #<span id="cNum"></span></h3><button class="xx" data-fecha="mCalc" aria-label="Fechar">✕</button></div>
@@ -1583,9 +1585,33 @@ async function enviaESC(ops){ const b=opsESC(ops); if(IMP.con==="bt") return btE
 function bobina(rot,msg,err){ if(!err) return; const n=$("#nImp"); n.textContent="conferir"; n.style.color="#ef4444"; toastS(String(msg||"Impressora")+" · toque em Impressora no menu",6000); }
 function bobinaAntiga(rot,msg,err){ const b=$("#bob"); $("#bobT").textContent=msg||`Imprimindo na bobina ${IMP.larg} mm`; $("#bobS").textContent=err?"Toque em Conectar para imprimir o que ficou na fila":`${rot||""} · ${CON_NM[IMP.con]}`;
   b.classList.toggle("err",!!err); $("#bobC").style.display=err?"":"none"; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),err?10000:2600); }
+/* ---- impressão direta: programa da Lima Tech neste computador (cabo USB, sem a janela do navegador) ---- */
+const PRG="http://localhost:8799"; let PRG_ST=null, PRG_FILA=Promise.resolve();
+async function prgPede(caminho,corpo){ const c=new AbortController(), t=setTimeout(()=>c.abort(),corpo?12000:6000);
+  try{ const r=await fetch(PRG+caminho+(IMP.prgNome?"?impressora="+encodeURIComponent(IMP.prgNome):""),corpo?{method:"POST",body:corpo,headers:{"Content-Type":"application/octet-stream"},cache:"no-store",signal:c.signal}:{cache:"no-store",signal:c.signal}), j=await r.json();
+    if(!r.ok||!j.ok){ const e=new Error(j.erro||"O programa de impressão recusou a comanda"); throw e; } return j; }
+  finally{ clearTimeout(t); } }
+async function prgVe(){ try{ PRG_ST=await prgPede("/status"); }catch(e){ PRG_ST=null; } desenhaPrg(); return PRG_ST; }
+/* uma comanda de cada vez; devolve false quando o programa não imprimiu (aí o painel usa a janela do navegador, para o pedido não se perder) */
+function prgImprime(ops){ const b=opsESC(ops), v=PRG_FILA.then(async()=>{ try{ const j=await prgPede("/imprimir",b); if(j.desligada) toastS("⚠️ A impressora parece desligada ou sem papel. A comanda sai quando ela voltar.",8000); return true; }
+    catch(e){ console.warn("impressão direta",e); PRG_ST=null; desenhaPrg(); toastS("⚠️ O programa de impressão não respondeu. Veja em Impressora.",8000); return false; } }); PRG_FILA=v; return v; }
+function desenhaPrg(){ const st=$("#iPrgSt"); if(!st) return; const on=!!IMP.prg, s=PRG_ST, sel=$("#iPrgSel");
+  $("#iPrgAt").style.display=on&&s?"none":""; $("#iPrgAt").textContent=on?"Tentar de novo":"Ativar neste computador"; $("#iPrgDes").style.display=on?"":"none"; $("#iPrgPasso").style.display=on&&s?"none":"";
+  sel.style.display=on&&s&&s.lista.length>1?"":"none"; if(s) sel.innerHTML=s.lista.map(n=>`<option${n===s.impressora?" selected":""}>${esc(n)}</option>`).join("");
+  st.className="ist"+(on&&s&&s.impressora&&!s.desligada?" ok":on?" er":""); st.textContent=!on?"⚪ Desligada: a janela do navegador aparece a cada pedido":!s?"⚠️ O programa não respondeu neste computador":!s.impressora?"⚠️ Nenhuma impressora de bobina encontrada no Windows":s.desligada?`⚠️ ${s.impressora}: desligada, sem papel ou sem cabo`:`✅ Imprimindo direto em ${s.impressora}`; }
+document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.closest("#iPrgAt,#iPrgDes,#bImp"); if(!b) return;
+  if(b.id==="bImp"){ desenhaPrg(); if(IMP.prg) prgVe(); return; }
+  if(b.id==="iPrgDes"){ IMP.prg=false; salvaImp(); desenhaPrg(); return; }
+  b.disabled=true; $("#iPrgSt").className="ist"; $("#iPrgSt").textContent="Procurando… se o navegador perguntar, toque em Permitir";
+  const s=await prgVe(); b.disabled=false; if(s){ IMP.prg=true; salvaImp(); desenhaPrg(); toastS("✅ Impressão direta ativada neste computador",3500); }
+  else { const x=$("#iPrgSt"); x.className="ist er"; let neg=false; for(const n of ["loopback-network","local-network-access"]) try{ neg=neg||(await navigator.permissions.query({name:n})).state==="denied"; }catch(q){}
+    x.textContent=neg?"⚠️ O navegador está bloqueando. Toque no ícone ao lado do endereço do painel, abra Configurações do site e deixe o acesso a dispositivos locais em Permitir. Depois tente de novo.":"⚠️ Não encontrei o programa. Instale pelo passo 1 e, se o navegador perguntar sobre a rede local, toque em Permitir."; } });
+document.addEventListener("change",e=>{ if(e.target.id==="iPrgSel"){ IMP.prgNome=e.target.value; salvaImp(); prgVe(); } });
+setTimeout(()=>{ if(IMP.con==="cabo"&&IMP.prg) prgVe(); },1500);
 async function imprimeOps(ops,rot){ bobina(rot);
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
-  if(!ABERTO_DIRETO&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!imprimeOps._av){ imprimeOps._av=1; setTimeout(()=>toastS("💡 Para imprimir sem a janela de confirmação, abra o painel pelo atalho: menu Impressora › Baixar atalho do painel",7000),1500); }
+  if(IMP.prg&&await prgImprime(ops)) return;
+  if(!ABERTO_DIRETO&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!imprimeOps._av){ imprimeOps._av=1; setTimeout(()=>toastS("Para imprimir sem essa janela: menu Impressora, Ativar neste computador",7000),1500); }
   /* 2 vias: pelo atalho que imprime direto, cada via é um papel (a impressora corta entre elas); pela janela do navegador, vão juntas em 2 páginas */
   const vias=corta(ops).map(v=>`<section class="via">${opsHTML(v.flatMap(o=>(o[0]==="t"||o[0]==="d")&&String(o[1]).length>120?quebra(String(o[1]),120).map(x=>[o[0],x,o[2]]):[o]))}</section>`);
   (ABERTO_DIRETO?vias:[vias.join("")]).forEach(h=>{ FILA_CABO=FILA_CABO.then(()=>imprimeHTML(h)).catch(()=>{}); }); return FILA_CABO; }
@@ -1621,11 +1647,11 @@ async function conectaImp(){ const st=$("#iSt"); st.className="ist"; st.textCont
 function testeOps(){ const p={num:"0000",modo:"entrega",criado:Date.now(),cliente:{nome:"Teste da impressora",tel:""},end:{rua:"Avenida Beira Rio",num:"137",bairro:"Coroado",comp:"",ref:"",loc:""},itens:[{n:"X-Salada",det:["Adicionais: Bacon","Obs.: sem verdura"],q:1,p:21}],subtotal:21,taxa:5,total:26,pag:"Dinheiro",troco:"50,00",obs:""}; return [...viaCozinha(p),["cut"],...recibo(p)]; }
 function desenhaImp(err){ $$("[data-icon]").forEach(b=>b.classList.toggle("on",b.dataset.icon===IMP.con)); $$("[data-ilarg]").forEach(b=>b.classList.toggle("on",+b.dataset.ilarg===+IMP.larg));
   $("#iBaudS").style.display=IMP.con==="serial"?"":"none"; $("#iBaud").value=String(IMP.baud||9600); $("#iConecta").style.display=IMP.con==="cabo"?"none":""; $("#iConecta").textContent=IMP.con==="bt"?"🔍 Buscar impressora Bluetooth":"🔗 Conectar impressora"; $("#iBtAj").style.display=IMP.con==="bt"?"":"none"; $("#iKiosk").style.display=IMP.con==="cabo"?"":"none";
-  $("#iDesc").innerHTML=IMP.con==="cabo"?"Usa a impressora de bobina instalada no computador (cabo USB). Para sair direto, sem a janela do navegador, siga o passo a passo abaixo (é feito uma vez só)."
+  $("#iDesc").innerHTML=IMP.con==="cabo"?"Usa a impressora de bobina instalada no computador (cabo USB)."
     :IMP.con==="bt"?"Para impressoras térmicas Bluetooth (58 e 80 mm). Toque em <b>Buscar impressora Bluetooth</b> e escolha a impressora uma vez; depois as comandas saem sozinhas, direto na impressora. Use o Google Chrome (celular Android ou computador)."
     :"Para impressora Bluetooth já pareada no Windows (aparece como porta COM) ou cabo USB-serial. Toque em <b>Conectar impressora</b> e escolha a porta uma vez; o painel lembra nas próximas vezes.";
   const st=$("#iSt"); let ok=false, t="";
-  if(IMP.con==="cabo"){ ok=true; t="✅ Pronta: usando a impressora de bobina do computador"; }
+  if(IMP.con==="cabo"){ ok=true; t=IMP.prg?"":"Sem a impressão direta, a janela do navegador aparece a cada pedido"; desenhaPrg(); }
   else if(IMP.con==="bt"){ ok=IMP.btTipo!=="ble"&&navigator.serial?!!(BTSP&&BTSP.writable):!!(BT&&BT.ch&&BT.dev.gatt.connected); t=ok?`✅ Conectada: ${IMP.btNome||"Impressora Bluetooth"}`:IMP.btNome?`⚪ ${IMP.btNome}: ligue a impressora e toque em Buscar impressora Bluetooth`:"⚪ Nenhuma impressora escolhida: toque em Buscar impressora Bluetooth"; }
   else { ok=!!SP; t=ok?"✅ Porta COM conectada":"⚪ Toque em Conectar impressora e escolha a porta"; }
   if(err&&!/sem-impressora/.test(err.message||"")){ st.className="ist er"; st.textContent="⚠️ "+(err.message||"Não foi possível conectar"); } else { st.className="ist"+(ok?" ok":""); st.textContent=t; }
