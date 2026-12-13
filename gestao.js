@@ -614,10 +614,8 @@ async function salvaAd() {
 /* ---------- dados da loja (WhatsApp, Pix e aviso) ---------- */
 const ZAP0 = "5592996053346", lojaD = () => ED.loja || {};
 function abreLoja() {
-  ligaCardapio(); if (!PRONTO) return; const c = lojaD(), px = c.pix || {}, nat = c.tema === "natal";
-  $("#glCorpo").innerHTML = `<div class="gcard gtema${nat ? " lig" : ""}"><span class="gtx"><h4>Tema</h4><b>Tema natalino</b><small>Neve caindo ao fundo, luzinhas e o gorro do Papai Noel na logo do cardápio. Muda na hora para todos os clientes.</small></span>
-    <button class="dsp${nat ? " lig" : ""}" id="glTema" aria-pressed="${nat}"><u class="chv"><s></s></u>${nat ? "Ligado" : "Desligado"}</button></div>
-    <div class="lj">
+  ligaCardapio(); if (!PRONTO) return; const c = lojaD(), px = c.pix || {};
+  $("#glCorpo").innerHTML = temasHtml(c.tema || "") + `<div class="lj">
     <div class="gcard"><h4>Contato e aviso</h4>
       <label for="glZap">WhatsApp da loja</label><input id="glZap" inputmode="tel" value="${esc(String(c.whatsapp || ZAP0).replace(/^55/, ""))}" placeholder="92 9 0000-0000">
       <label for="glAv">Aviso no topo do cardápio (opcional)</label><input id="glAv" value="${esc(c.aviso || "")}" maxlength="160" placeholder="Ex.: Hoje tem promoção de pizza"></div>
@@ -633,12 +631,20 @@ async function salvaLoja() {
   const ed = clone(ED), ch = $("#glPix").value.trim(); ed.loja = { ...lojaD(), whatsapp: z, aviso: $("#glAv").value.trim(), pix: ch ? { chave: ch, nome: $("#glPixN").value.trim() } : null };
   await salvaED(ed, "Dados da loja salvos: o cardápio já mudou");
 }
-/* liga e desliga o tema natalino do cardápio (guarda junto com os dados da loja; não mexe no que está digitado na tela) */
-async function mudaTema(b) {
-  if (naoPronto() || b.disabled) return; b.disabled = true; const liga = lojaD().tema !== "natal", ed = clone(ED); ed.loja = { ...lojaD(), tema: liga ? "natal" : "" };
-  const ok = await salvaED(ed, liga ? "Tema natalino ligado no cardápio" : "Tema natalino desligado"); b.disabled = false; if (!ok) return;
-  b.classList.toggle("lig", liga); b.setAttribute("aria-pressed", liga); b.lastChild.textContent = liga ? "Ligado" : "Desligado"; b.closest(".gtema").classList.toggle("lig", liga);
+/* ---------- temas do cardápio: Natal e Ano Novo (um por vez; muda na hora para todos os clientes) ---------- */
+const TEMAS_P = [["natal", "Tema de Natal", "Neve caindo ao fundo, luzinhas e o gorro do Papai Noel na logo."], ["anonovo", "Tema de Ano Novo", "Fogos e brilhos dourados ao fundo, cores de festa e chapéu de Ano Novo na logo."]];
+const temasHtml = at => `<div class="gtms">${TEMAS_P.map(([k, n, d]) => `<div class="gcard gtema${at === k ? " lig" : ""}"><span class="gtx"><h4>Tema do cardápio</h4><b>${n}</b><small>${d}</small></span>
+    <button type="button" class="dsp${at === k ? " lig" : ""}" data-tema="${k}" aria-pressed="${at === k}" aria-label="${n}"><u class="chv"><s></s></u><span>${at === k ? "Ligado" : "Desligado"}</span></button></div>`).join("")}</div>`;
+let temaIndo = false;
+async function mudaTema(k) {
+  if (naoPronto() || temaIndo) return; temaIndo = true; const n = TEMAS_P.find(x => x[0] === k)[1], novo = temaAtual() === k ? "" : k;
+  let ok = false; try { ok = await salvaTema(novo, novo ? n + " ligado no cardápio" : n + " desligado"); } finally { temaIndo = false; } if (!ok) return;
+  document.querySelectorAll("#glCorpo [data-tema]").forEach(b => { const l = b.dataset.tema === novo; b.classList.toggle("lig", l); b.setAttribute("aria-pressed", l); b.lastChild.textContent = l ? "Ligado" : "Desligado"; b.closest(".gtema").classList.toggle("lig", l); });
 }
+document.addEventListener("click", e => { const b = e.target.closest("#glCorpo [data-tema]"); if (b) mudaTema(b.dataset.tema); });
+(() => { const s = document.createElement("style"); s.textContent = ".gtms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:14px}.gtms .gcard{margin:0}.gtema{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.gtema .gtx{flex:1 1 200px}.gtema h4{margin:0 0 6px!important;color:var(--mu)!important;font-size:13px!important}.gtema b{display:block;font-size:16px}.gtema small{display:block;margin-top:3px;color:var(--mu);font-size:13px;line-height:1.45}.gtema .dsp{padding:12px 16px;font-size:14px;min-width:150px}"; document.head.appendChild(s); })();
+const temaAtual = () => lojaD().tema || "";
+const salvaTema = (t, msg) => { const ed = clone(ED); ed.loja = { ...lojaD(), tema: t }; return salvaED(ed, msg); };
 EDICOES.zapLoja = () => lojaD().whatsapp || ZAP0;
 EDICOES.salvaZap = async z => { if (naoPronto()) return false; const ed = clone(ED); ed.loja = { ...lojaD(), whatsapp: z }; const ok = await salvaED(ed, "WhatsApp da loja salvo"); if (ok && VIEW === "gloja") abreLoja(); return ok; };
 EDICOES.fotoDe = n => { if (!BASE) return ""; const it = BASE.ITENS.find(x => itemEd(x).n === n || x.n === n), v = it ? itemEd(it) : (ED.novos || []).find(x => x.n === n); if (v && v.foto && FT[v.foto]) return FT[v.foto];
@@ -690,7 +696,7 @@ $("#gcAd").onclick = () => BASE && abreAd();
 /* ---------- cliques ---------- */
 document.addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
-  if (t.id === "glSalvaL") { salvaLoja(); return; } if (t.id === "glTema") { mudaTema(t); return; }
+  if (t.id === "glSalvaL") { salvaLoja(); return; }
   if (d.ged) { editaBase(d.ged); return; }
   if (d.gnv) { editaNovo(d.gnv); return; }
   if (d.goc !== undefined) { const ed = clone(ED); ed.itens = ed.itens || {}; const v = ed.itens[d.goc] || {}; v.oculto = !v.oculto; if (!v.oculto) delete v.oculto; if (Object.keys(v).length) ed.itens[d.goc] = v; else delete ed.itens[d.goc]; salvaED(ed, v.oculto ? "🙈 Produto oculto no cardápio" : "👁️ Produto de volta no cardápio"); return; }

@@ -452,7 +452,7 @@ const DB = (() => {
 
 </script>
 
-<script src="gestao.js?v=1214"></script>
+<script src="temas.js?v=1" data-loja="pai"></script><script src="gestao.js?v=1215"></script>
 <script>
 {
 /* ============ configuração ============ */
@@ -543,7 +543,7 @@ const calmo=false;   /* o cardápio anima em todos os aparelhos */
 function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("on"),2000); }
 /* abertura: no tema natalino o gorro cai na logo, então ela fica um pouco mais na tela */
 function fechaIntro(){ const i=$("#intro"); if(!i||i._f) return; i._f=1; i.classList.add("out"); setTimeout(()=>i.remove(),500); }
-setTimeout(()=>{ if(!document.body.classList.contains("natal")) fechaIntro(); },1000); setTimeout(fechaIntro,2300);
+setTimeout(()=>{ if(!/natal|tAnonovo/.test(document.body.className)) fechaIntro(); },1000); setTimeout(fechaIntro,2300);
 const SECN=Object.fromEntries(SECOES.map(([k,t])=>[k,t]));
 ITENS.forEach((it,i)=>{ if(/^Kikão/.test(it.n)) it.img="hotdog"; it.id="m"+i; it.key=SECN[it.s]+"|"+it.n; it.g=it.g||[]; });
 let OFF={}, ABERTO=true, FECHADO=false;
@@ -837,7 +837,7 @@ function neva(){ if(NEVE||/[?&]base=1/.test(location.search)) return; const c=$(
       else { x.fillStyle="#fff"; x.beginPath(); x.arc(px,f.y,f.r,0,6.3); x.fill(); } } x.globalAlpha=1; };
   N.r=requestAnimationFrame(passo); }
 /* dados da loja mudados pelo dono (painel › Dados da loja) */
-function dadosLoja(){ const l=window.EDICOES&&EDICOES.loja?EDICOES.loja():{}; CONFIG.whatsapp=l.whatsapp||"5592996053346"; CONFIG.pix=l.pix&&l.pix.chave||""; CONFIG.pixNome=l.pix&&l.pix.nome||""; CONFIG.aviso=l.aviso||""; temaNatal(l.tema==="natal"); }
+function dadosLoja(){ const l=window.EDICOES&&EDICOES.loja?EDICOES.loja():{}; CONFIG.whatsapp=l.whatsapp||"5592996053346"; CONFIG.pix=l.pix&&l.pix.chave||""; CONFIG.pixNome=l.pix&&l.pix.nome||""; CONFIG.aviso=l.aviso||""; const T=window.TEMAS, an=l.tema==="anonovo"; if(!an) T&&T.aplica(""); temaNatal(l.tema==="natal"); if(an) T&&T.aplica("anonovo"); }
 window.EDICOES&&EDICOES.liga({ITENS,PZ,AD,SECOES,refaz:()=>{ dadosLoja(); render(); status(); desenhaPag(); }});   /* edições do dono (painel › Editar cardápio) */
 dadosLoja(); render(); status();
 try{ new IntersectionObserver(([e])=>document.body.classList.toggle("longe",!e.isIntersecting)).observe($(".hero")); }catch(e){}
