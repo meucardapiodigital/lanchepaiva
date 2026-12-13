@@ -1529,6 +1529,8 @@ function contaMesa(k,ps){ const o=[["c","Lanche Paiva",1,1],["c","CONTA · MESA 
 
 /* ---- 🖨️ impressora de bobina: cabo USB, Bluetooth ou porta COM; imprime direto ---- */
 const IMPK="painel_impressora"; let IMP={con:"cabo",larg:80,baud:9600}; try{ IMP={...IMP,...JSON.parse(localStorage.getItem(IMPK)||"{}")}; }catch(e){}
+/* a Epson TM-T20X da loja usa bobina de 80 mm: aparelho que ficou marcado em 58 no cabo volta para 80 uma vez só (depois vale o que a loja escolher) */
+if(!IMP.l80){ IMP.l80=1; if(IMP.con==="cabo") IMP.larg=80; try{ localStorage.setItem(IMPK,JSON.stringify(IMP)); }catch(e){} }
 const CON_NM={cabo:"Cabo USB",bt:"Bluetooth",serial:"Porta COM"};
 let BT=null, SP=null, IMP_PEND=[];
 function salvaImp(){ try{ localStorage.setItem(IMPK,JSON.stringify(IMP)); }catch(e){} aplicaPagina(); desenhaImp(); }
@@ -1593,8 +1595,16 @@ async function prgPede(caminho,corpo,espera){ const c=new AbortController(), t=s
     if(!r.ok||!j.ok){ const e=new Error(j.erro||"O programa de impressão recusou a comanda"); throw e; } return j; }
   finally{ clearTimeout(t); } }
 async function prgVe(espera){ try{ PRG_ST=await prgPede("/status",null,espera); }catch(e){ PRG_ST=null; } desenhaPrg(); return PRG_ST; }
+/* sem conexão com o programa (ele ainda abrindo com o Windows, por exemplo): tenta mais 3 vezes antes de desistir. Só repete quando a comanda não chegou nele, para não sair em dobro */
+async function prgManda(b){ for(let i=0;;i++) try{ return await prgPede("/imprimir",b); }catch(e){ if(!(e instanceof TypeError)||i>=3) throw e; await new Promise(r=>setTimeout(r,1500)); } }
+/* permissão do navegador para falar com o programa: granted, prompt ou denied (navegador que não tem essa permissão = granted) */
+async function prgPerm(){ let s="granted"; for(const n of ["loopback-network","local-network-access"]) try{ const x=(await navigator.permissions.query({name:n})).state; if(x==="denied") return x; if(x==="prompt") s=x; else return x; }catch(q){} return s; }
+/* programa instalado mas "Ativar" não foi tocado neste atalho/navegador: liga sozinho. Quem tocou em Desativar (prg===false) fica desligado */
+const PRG_PODE=()=>IMP.con==="cabo"&&IMP.prg===undefined&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent); let PRG_ACHA=null;
+async function prgAcha(naHora){ const s=await prgPerm(); if(s==="denied"||(s==="prompt"&&!naHora)||!PRG_PODE()) return !!IMP.prg;
+  const r=await prgVe(s==="prompt"?20000:4000); if(r&&r.impressora&&PRG_PODE()){ IMP.prg=true; salvaImp(); desenhaPrg(); } return !!IMP.prg; }
 /* uma comanda de cada vez; devolve false quando o programa não imprimiu (aí o painel usa a janela do navegador, para o pedido não se perder) */
-function prgImprime(ops){ const b=opsESC(ops), v=PRG_FILA.then(async()=>{ try{ const j=await prgPede("/imprimir",b); if(j.desligada) toastS("⚠️ A impressora parece desligada ou sem papel. A comanda sai quando ela voltar.",8000); return true; }
+function prgImprime(ops){ const b=opsESC(ops), v=PRG_FILA.then(async()=>{ try{ const j=await prgManda(b); if(j.desligada) toastS("⚠️ A impressora parece desligada ou sem papel. A comanda sai quando ela voltar.",8000); return true; }
     catch(e){ console.warn("impressão direta",e); PRG_ST=null; desenhaPrg(); toastS("⚠️ O programa de impressão não respondeu. Veja em Impressora.",8000); return false; } }); PRG_FILA=v; return v; }
 function desenhaPrg(){ const st=$("#iPrgSt"); if(!st) return; const on=!!IMP.prg, s=PRG_ST, sel=$("#iPrgSel");
   $("#iPrgAt").style.display=on&&s?"none":""; $("#iPrgAt").textContent=on?"Tentar de novo":"Ativar neste computador"; $("#iPrgDes").style.display=on?"":"none"; $("#iPrgPasso").style.display=on&&s?"none":"";
@@ -1608,9 +1618,10 @@ document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.
   else { const x=$("#iPrgSt"); x.className="ist er"; let neg=false; for(const n of ["loopback-network","local-network-access"]) try{ neg=neg||(await navigator.permissions.query({name:n})).state==="denied"; }catch(q){}
     x.textContent=neg?"⚠️ O navegador está bloqueando. Toque no ícone ao lado do endereço do painel, abra Configurações do site e deixe o acesso a dispositivos locais em Permitir. Depois tente de novo.":"⚠️ Não encontrei o programa. Instale pelo passo 1 e, se o navegador perguntar sobre a rede local, toque em Permitir."; } });
 document.addEventListener("change",e=>{ if(e.target.id==="iPrgSel"){ IMP.prgNome=e.target.value; salvaImp(); prgVe(); } });
-setTimeout(()=>{ if(IMP.con==="cabo"&&IMP.prg) prgVe(); },1500);
+setTimeout(()=>{ if(IMP.con==="cabo"&&IMP.prg) prgVe(); else if(PRG_PODE()) prgAcha(false); },1500);
 async function imprimeOps(ops,rot){ bobina(rot);
   if(IMP.con!=="cabo"){ try{ await enviaESC(ops); }catch(e){ IMP_PEND.push([ops,rot]); bobina(rot,/sem-impressora/.test(e.message)?"⚠️ Impressora não conectada":"⚠️ A impressora não respondeu",true); desenhaImp(e); } return; }
+  if(PRG_PODE()){ PRG_ACHA=PRG_ACHA||prgAcha(true).catch(()=>false); await PRG_ACHA; if(!IMP.prg&&await prgPerm()==="granted") PRG_ACHA=null; /* programa fechado: procura de novo na próxima comanda */ }
   if(IMP.prg&&await prgImprime(ops)) return;
   if(!ABERTO_DIRETO&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!imprimeOps._av){ imprimeOps._av=1; setTimeout(()=>toastS("Para imprimir sem essa janela: menu Impressora, Ativar neste computador",7000),1500); }
   /* 2 vias: pelo atalho que imprime direto, cada via é um papel (a impressora corta entre elas); pela janela do navegador, vão juntas em 2 páginas */
@@ -1634,9 +1645,8 @@ hr{border:0;border-top:1.5px dashed #000;margin:4px 0}.r{display:flex;justify-co
 @page{size:${W}mm 297mm;margin:0}
 </style></head><body>${html}</body></html>`); d.close();
   let feito=false; const acaba=()=>{ if(feito) return; feito=true; setTimeout(()=>{ f.remove(); fim(); },300); };
-  setTimeout(()=>{ try{ const mm=Math.ceil(Math.max(...[...d.querySelectorAll(".via")].map(v=>v.offsetHeight))*25.4/96)+14, pg=d.createElement("style");
-      pg.textContent=`@page{size:${W}mm ${Math.max(W+20,mm)}mm;margin:0}`; d.head.appendChild(pg);
-      w.addEventListener("afterprint",acaba);
+  /* NÃO recalcular a altura da folha pelo tamanho do pedido: a folha tem de ser sempre a da impressora (80 × 297), senão a comanda sai torta */
+  setTimeout(()=>{ try{ w.addEventListener("afterprint",acaba);
       /* com o painel atrás de outra janela o navegador não desenha a tela: o tempo garante que imprime do mesmo jeito */
       let foi=false; const vai=()=>{ if(foi) return; foi=true; try{ w.focus(); w.print(); }catch(e){} setTimeout(acaba,20000); };
       requestAnimationFrame(()=>requestAnimationFrame(vai)); setTimeout(vai,400); }
